@@ -3,20 +3,18 @@ display_name: Returns + Cancels Orders (Amazon-only)
 category: commerce
 status: certified
 description: >
-  Combined count of Amazon SP orders cancelled (purchase_date axis) or
-  returned (refund-posted date axis) — the Amazon-only counterpart to the
-  Shopify returns_cancels card. Equals amazon_cancelled_orders +
-  amazon_returned_orders; use the two components for the split. Scope:
-  Amazon SP-only — does not include Shopify orders. For the Shopify-only
-  equivalent use returns_cancels; for all-platform ad spend use
-  total_ad_spend; for blended-ads net profit use net_profit_blended.
+  Combined count matching the Amazon Attribution / Historical "Returns /
+  Cancels" card: cancelled orders on purchase_date PLUS returned orders on
+  return_delivery_date (Returns Report). June 2026 brand 20 = 15 cancelled +
+  9 returned = 24. Equals amazon_cancelled_orders + amazon_returned_orders
+  on their respective axes. Scope: Amazon SP-only.
 formula:
-  human_readable: amazon_cancelled_orders + amazon_returned_orders
+  human_readable: amazon_cancelled_orders (purchase_date) + amazon_returned_orders (delivery-date)
   authoritative_source: cube
 cube_mapping:
-  view: amazon_commerce_performance
-  measure: amazon_commerce_performance.returns_cancels
-  time_dimension: amazon_commerce_performance.report_date
+  view: amazon_attribution_overview
+  measure: amazon_attribution_overview.returns_cancels
+  time_dimension: amazon_attribution_overview.report_date
 aggregation: additive
 unit: count
 grain: daily
@@ -37,9 +35,10 @@ examples:
       time_range: {preset: last_30d}
 validation_tests:
   - amazon_returns_cancels == amazon_cancelled_orders + amazon_returned_orders
+  - June 2026 brand 20 = 24
 deprecated_aliases: []
 dashboard_alignment:
   status: match
-  audited_on: '2026-07-21'
+  audited_on: '2026-07-27'
   source: Seleric_Dashboard/Node-Backend
-  evidence: amazonSpOrderTotals.js:318-324
+  evidence: amazonSummaryMetrics.js amazonReturnsCancelsTotal

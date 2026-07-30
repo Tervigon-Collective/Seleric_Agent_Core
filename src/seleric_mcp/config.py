@@ -133,6 +133,38 @@ class Settings:
     freshness_grace_days: int = 1
     default_brand_id: str = "20"
 
+    # --- Meta Marketing Graph API (direct read/write backend for ads/meta/) ---
+    meta_access_token: str = ""
+    meta_app_secret: str = ""
+    meta_api_version: str = "v21.0"
+    meta_graph_base_url: str = "https://graph.facebook.com"
+    meta_max_budget_minor: int = 0
+    meta_http_timeout_seconds: float = 30.0
+    meta_max_retries: int = 2
+    # Resolved Meta credentials cache TTL (seconds) to avoid a DB hit per call.
+    meta_cred_cache_ttl_seconds: int = 300
+
+    # --- Google Ads API (shared app creds from env; per-tenant refresh_token
+    #     + customer_id from core.brand_envs) ---
+    google_developer_token: str = ""
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_login_customer_id: str = ""
+    google_api_version: str = "v21"
+    google_max_budget_micros: int = 0
+    google_cred_cache_ttl_seconds: int = 300
+
+    # --- Postgres (core.brand_envs multi-tenant ad credentials) ---
+    # Mirrors mage-ai's DSN resolution: PG_DSN wins, else PG*/POSTGRES_* parts.
+    pg_dsn: str = ""
+    pg_host: str = ""
+    pg_port: str = "5432"
+    pg_dbname: str = ""
+    pg_user: str = ""
+    pg_password: str = ""
+    pg_schema: str = "core"
+    pg_connect_timeout: int = 8
+
 
 @dataclass(frozen=True)
 class AzureSettings:
@@ -151,11 +183,33 @@ class ChatSettings:
     tool_preview_chars: int = 4000
 
 
+@dataclass(frozen=True)
+class LLMSettings:
+    """Task-tier model routing + per-model rate limits for the chat clients.
+
+    ``tiers`` maps a task tier ("tools", "reasoning") to the ordered list of
+    models to try; ``fallback`` is the last-resort model for any tier. Limits
+    are per-model (each model gets its own independent bucket); ``model_limits``
+    overrides the default for a specific model.
+    """
+
+    tiers: dict[str, tuple[str, ...]]
+    fallback: str
+    requests_per_minute: float = 20.0
+    tokens_per_minute: float = 20000.0
+    completion_reserve: int = 1024
+    model_limits: dict[str, tuple[float, float]] = field(default_factory=dict)
+
+
 def load_settings(config_path: Path | None = None) -> Settings:
     _load_env()
     cfg = _load_yaml_config(config_path or CONFIG_PATH)
     cube = _section(cfg, "cube")
     pipeboard = _section(cfg, "pipeboard")
+    meta = _section(cfg, "meta")
+    meta_write_policies = _section(meta, "write_policies")
+    google = _section(cfg, "google")
+    postgres = _section(cfg, "postgres")
     gateway = _section(cfg, "gateway")
     storage = _section(cfg, "storage")
     defaults = _section(cfg, "defaults")
@@ -223,6 +277,61 @@ def load_settings(config_path: Path | None = None) -> Settings:
             )
         ).rstrip("/"),
         pipeboard_token=_env_str("PIPEBOARD_TOKEN"),
+        meta_access_token=_env_str("META_ACCESS_TOKEN"),
+        meta_app_secret=_env_str("META_APP_SECRET"),
+        meta_api_version=str(
+            _env_or("META_API_VERSION", _cfg_get(meta, "api_version", "v21.0"))
+        ),
+        meta_graph_base_url=str(
+            _env_or(
+                "META_GRAPH_BASE_URL",
+                _cfg_get(meta, "graph_base_url", "https://graph.facebook.com"),
+            )
+        ).rstrip("/"),
+        meta_max_budget_minor=_as_int(
+            _env_or(
+                "META_MAX_BUDGET_MINOR",
+                _cfg_get(meta_write_policies, "maximum_budget_minor", 0),
+            ),
+            0,
+        ),
+        meta_http_timeout_seconds=_as_float(
+            _env_or("META_HTTP_TIMEOUT_S", _cfg_get(meta, "http_timeout_seconds", 30.0)),
+            30.0,
+        ),
+        meta_max_retries=_as_int(
+            _env_or("META_MAX_RETRIES", _cfg_get(meta, "max_retries", 2)), 2
+        ),
+        meta_cred_cache_ttl_seconds=_as_int(
+            _env_or("META_CRED_CACHE_TTL_S", _cfg_get(meta, "cred_cache_ttl_seconds", 300)), 300
+        ),
+        google_developer_token=_env_str("GOOGLE_ADS_DEVELOPER_TOKEN"),
+        google_client_id=_env_str("GOOGLE_ADS_CLIENT_ID"),
+        google_client_secret=_env_str("GOOGLE_ADS_CLIENT_SECRET"),
+        google_login_customer_id=_env_str("GOOGLE_ADS_LOGIN_CUSTOMER_ID"),
+        google_api_version=str(
+            _env_or("GOOGLE_ADS_API_VERSION", _cfg_get(google, "api_version", "v21"))
+        ),
+        google_max_budget_micros=_as_int(
+            _env_or(
+                "GOOGLE_MAX_BUDGET_MICROS",
+                _cfg_get(_section(google, "write_policies"), "maximum_budget_micros", 0),
+            ),
+            0,
+        ),
+        google_cred_cache_ttl_seconds=_as_int(
+            _env_or("GOOGLE_CRED_CACHE_TTL_S", _cfg_get(google, "cred_cache_ttl_seconds", 300)), 300
+        ),
+        pg_dsn=_env_str("PG_DSN"),
+        pg_host=str(_env_or("PGHOST", _env_or("POSTGRES_HOST", _cfg_get(postgres, "host", "")))),
+        pg_port=str(_env_or("PGPORT", _env_or("POSTGRES_PORT", _cfg_get(postgres, "port", "5432")))),
+        pg_dbname=str(_env_or("PGDATABASE", _env_or("POSTGRES_DBNAME", _cfg_get(postgres, "dbname", "")))),
+        pg_user=str(_env_or("PGUSER", _env_or("POSTGRES_USER", _cfg_get(postgres, "user", "")))),
+        pg_password=_env_or("PGPASSWORD", _env_str("POSTGRES_PASSWORD")),
+        pg_schema=str(_cfg_get(postgres, "schema", "core")),
+        pg_connect_timeout=_as_int(
+            _env_or("PG_CONNECT_TIMEOUT", _cfg_get(postgres, "connect_timeout", 8)), 8
+        ),
         write_enabled=write_enabled,
         mcp_service_token=_env_str("MCP_SERVICE_TOKEN"),
         approval_secret=_env_str("APPROVAL_SECRET"),
@@ -282,6 +391,60 @@ def load_azure_settings(config_path: Path | None = None) -> AzureSettings:
         endpoint=endpoint,
         deployment=deployment,
         api_version=api_version,
+    )
+
+
+def load_llm_settings(config_path: Path | None = None) -> LLMSettings:
+    """Load the `llm` section of config.yaml (task-tier routing + rate limits).
+
+    Backward-compatible: if no `llm` section exists, both tiers route to the
+    single `azure.deployment` model so existing single-model setups keep
+    working with rate limiting applied.
+    """
+    _load_env()
+    cfg = _load_yaml_config(config_path or CONFIG_PATH)
+    llm = _section(cfg, "llm")
+
+    fallback_default = load_azure_settings(config_path).deployment
+
+    tiers_cfg = llm.get("tiers")
+    tiers: dict[str, tuple[str, ...]] = {}
+    if isinstance(tiers_cfg, dict):
+        for tier, models in tiers_cfg.items():
+            if isinstance(models, str):
+                models = [models]
+            names = tuple(str(m).strip() for m in (models or []) if str(m).strip())
+            if names:
+                tiers[str(tier)] = names
+    if not tiers:
+        # No routing configured — mirror the legacy single deployment.
+        single = fallback_default or ""
+        tiers = {"tools": (single,), "reasoning": (single,)}
+
+    fallback = str(_cfg_get(llm, "fallback", "") or "").strip() or fallback_default
+
+    limits = _section(llm, "limits")
+    rpm = _as_float(_cfg_get(limits, "requests_per_minute", 20), 20.0)
+    tpm = _as_float(_cfg_get(limits, "tokens_per_minute", 20000), 20000.0)
+    completion_reserve = _as_int(_cfg_get(llm, "completion_reserve", 1024), 1024)
+
+    model_limits: dict[str, tuple[float, float]] = {}
+    per_model = _cfg_get(llm, "model_limits", {})
+    if isinstance(per_model, dict):
+        for name, spec in per_model.items():
+            spec = spec or {}
+            model_limits[str(name)] = (
+                _as_float(spec.get("requests_per_minute"), rpm),
+                _as_float(spec.get("tokens_per_minute"), tpm),
+            )
+
+    return LLMSettings(
+        tiers=tiers,
+        fallback=fallback,
+        requests_per_minute=rpm,
+        tokens_per_minute=tpm,
+        completion_reserve=completion_reserve,
+        model_limits=model_limits,
     )
 
 
