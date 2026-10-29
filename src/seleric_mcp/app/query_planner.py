@@ -1437,16 +1437,8 @@ class QueryPlanner:
                 f"Query '{parent_query_id}' not found or expired (results are kept ~1h). "
                 "Re-run metrics_query and drill down from the fresh query_id."
             )
-        try:
-            prov = json.loads(stored.provenance_json)
-        except json.JSONDecodeError:
-            prov = {}
-        if prov.get("composed"):
-            raise PlanError(
-                f"Query '{parent_query_id}' is a multi-view composition. "
-                "Call metrics_drilldown on a part query_id instead: "
-                + ", ".join(prov.get("part_query_ids") or [])
-            )
+        # A composed parent stores the whole request, so the child runs it again by the new dimensions and the
+        # planner splits it into parts the same way.
         parent = QueryRequest.model_validate_json(stored.request_json)
         # Child inherits time range, compare mode, and ALL parent filters; it may
         # only narrow (union of filters), never widen.

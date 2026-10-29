@@ -446,6 +446,9 @@ def build_server(settings: Settings) -> FastMCP:
         per-call ``param``, else None (unscoped). A per-call module that
         contradicts a pin is refused. Returns (effective_module, refusal)."""
         pinned = ctx.settings.module or None
+        holders = _modules_holding(param)
+        if len(holders) == 1:
+            param = holders[0]  # a view name passed as the module: the one module that serves the view
         if pinned:
             if param and param != pinned:
                 return None, {
@@ -458,12 +461,21 @@ def build_server(settings: Settings) -> FastMCP:
             return pinned, None
         return (param or None), None
 
+    def _modules_holding(name: str | None) -> list[str]:
+        """The modules that serve view ``name``, when ``name`` is a view id and not a module id."""
+        if not name or ctx.catalogue.get_module(name) is not None or name not in ctx.catalogue.cat.views:
+            return []
+        return sorted(m.id for m in ctx.catalogue.list_modules() if name in ctx.catalogue.module_views(m.id))
+
     def _unknown_module(module: str) -> dict | None:
         """Access-denied payload if ``module`` is not a known module id."""
         if ctx.catalogue.get_module(module) is not None:
             return None
+        holders = _modules_holding(module)
         return {
-            "error": f"Unknown module '{module}'.",
+            "error": f"Unknown module '{module}'." + (
+                f" '{module}' is a view, not a module; it is served by modules {', '.join(holders)}: pass one of them."
+                if holders else ""),
             "valid_modules": [m.id for m in ctx.catalogue.list_modules()],
         }
 
@@ -1294,8 +1306,8 @@ def build_server(settings: Settings) -> FastMCP:
         """Deterministic explanation of a stored metrics_query result: period
         totals, delta and % change, top movers with contribution %, and simple
         anomaly flags. All math happens here in code — narrate these numbers,
-        do not compute your own. For composed multi-view results, pass a part
-        query_id from provenance.part_query_ids (not the parent composition id)."""
+        do not compute your own. A composed multi-view result is explained part by
+        part (parts[], one report per part query_id)."""
         _log_call("insights_explain", query_id=query_id)
         stored = ctx.result_store.get(query_id)
         if stored is None:
@@ -1308,14 +1320,10 @@ def build_server(settings: Settings) -> FastMCP:
         except json.JSONDecodeError:
             prov = {}
         if prov.get("composed"):
-            parts = ", ".join(prov.get("part_query_ids") or [])
-            return {
-                "error": (
-                    f"Query '{query_id}' is a multi-view composition. "
-                    f"Call insights_explain on a part query_id instead: {parts}"
-                ),
-                "part_query_ids": prov.get("part_query_ids") or [],
-            }
+            # one report per part: each part is a plain result on its own view and grain, never summed across parts
+            return {"query_id": query_id, "composed": True,
+                    "parts": [insights_explain(pid) for pid in prov.get("part_query_ids") or []],
+                    "provenance": prov}
         request = QueryRequest.model_validate_json(stored.request_json)
         metrics = []
         for mid in request.measures:

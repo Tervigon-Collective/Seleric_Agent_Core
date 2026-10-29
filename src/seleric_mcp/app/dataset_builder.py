@@ -146,7 +146,8 @@ class DatasetBuilder:
 
     async def build(self, spec: DatasetSpec, *, module_key: str, name: str | None) -> dict:
         if spec.grain not in GRAINS:
-            raise DatasetError("invalid_spec", f"grain must be one of {', '.join(GRAINS)}; got {spec.grain!r}.")
+            raise DatasetError("invalid_spec", f"grain must be one of {', '.join(GRAINS)}; got {spec.grain!r}. A dataset is a time series; "
+                                   "for one total per dimension over the range use metrics_query (granularity none).")
         request = QueryRequest(
             measures=spec.measures,
             dimensions=spec.dimensions,

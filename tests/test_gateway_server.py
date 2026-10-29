@@ -547,7 +547,7 @@ async def test_catalogue_list_dimensions_query_without_view(built_server):
     assert {d["id"] for d in all_dims["dimensions"]} >= {"channel", "lt_channel"}
 
 
-async def test_insights_explain_rejects_composed_parent(built_server, fake_cube):
+async def test_insights_explain_explains_a_composed_parent_part_by_part(built_server, fake_cube):
     from datetime import date as _date
 
     from seleric_mcp.app.models import QueryRequest, TimeRange
@@ -568,9 +568,23 @@ async def test_insights_explain_rejects_composed_parent(built_server, fake_cube)
     assert parent.get("composed") is True
     fn = _tool_fn(mcp, "insights_explain")
     out = fn(parent["query_id"])
-    assert "error" in out
-    assert "multi-view composition" in out["error"]
-    assert out["part_query_ids"]
+    assert "error" not in out and out["composed"] is True
+    assert [p["provenance"]["query_id"] for p in out["parts"]] == out["provenance"]["part_query_ids"]
+    assert all("error" not in p for p in out["parts"])
+
+
+async def test_a_drilldown_of_a_composed_parent_runs_every_part_by_the_new_dimension(built_server, fake_cube):
+    from datetime import date as _date
+
+    from seleric_mcp.app.models import QueryRequest, TimeRange
+
+    mcp, ctx = built_server
+    parent = await ctx.planner.run(QueryRequest(measures=["total_sales_all_channels", "total_orders"],
+                                                time_range=TimeRange(start=_date(2026, 6, 1), end=_date(2026, 6, 30))))
+    assert parent.get("composed") is True
+    child = await ctx.planner.drilldown(parent["query_id"], [], [])
+    assert child.get("composed") is True and len(child["parts"]) == len(parent["parts"])
+    assert child["provenance"]["parent_query_id"] == parent["query_id"]
 
 
 async def test_scopes_apply_to_cube_member_measure_ref(built_server_no_scopes):
@@ -768,3 +782,22 @@ async def test_semantic_sql_validation_error_is_marked_correctable(built_server,
     monkeypatch.setattr(ctx, "sql_schema", _schema)
     out = await _tool_fn(mcp, "semantic_sql")(sql="SELECT MEASURE(net_sale) FROM order_pnl", session_key="MS3-c")
     assert out["retryable"] is True and "Did you mean: net_sales" in out["error"]
+
+
+async def test_a_view_name_passed_as_the_module_is_read_as_the_module_that_serves_it(built_server):
+    """paid_media (a view) for paidmedia (its module); a view in several modules (product_profit) names them."""
+    mcp, ctx = built_server
+    cat = ctx.catalogue
+    holders = {v: sorted(m.id for m in cat.list_modules() if v in cat.module_views(m.id))
+               for v in cat.cat.views if cat.get_module(v) is None}
+    fn = _tool_fn(mcp, "metrics_query")
+    one = next((v for v, h in sorted(holders.items()) if len(h) == 1), None)
+    if one:
+        metric = next(m.id for m in cat.cat.metrics.values() if m.cube_mapping.view == one)
+        out = await fn(measures=[metric], time_range={"preset": "last_7d"}, module=one)
+        assert "Unknown module" not in str(out.get("error", "")), out
+    many = next((v for v, h in sorted(holders.items()) if len(h) > 1), None)
+    if many:
+        out = await fn(measures=["commerce_net_revenue"], time_range={"preset": "last_7d"}, module=many)
+        assert all(h in out["error"] for h in holders[many]) and "is a view" in out["error"]
+    assert one or many
