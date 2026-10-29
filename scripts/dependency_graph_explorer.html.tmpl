@@ -226,6 +226,25 @@ function draw() {
 function lag(e) { const l = e.lag_days || [0, 0]; return (l[0] || l[1]) ? `, ${l[0]}–${l[1]} days` : ""; }
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
 
+// Semantic graph facts for one metric: its funnel stage, its hourly twin, and what its view can answer.
+function businessFacts(n) {
+  const bm = DATA.business_model || {};
+  const out = [];
+  for (const [name, p] of Object.entries(bm.processes || {}))
+    for (const st of p.stages)
+      for (const role of ["events", "session_share", "step_rate", "ledger"])
+        if (st[role] === n.id) out.push(["Stage", `${name} · ${st.id} · ${role.replace("_", " ")}`]);
+  const twin = (bm.grain_twins || []).find(t => t.metrics.includes(n.id));
+  if (twin) out.push(["Hourly twin", `${twin.hourly} (${twin.datetime_dimension})`]);
+  const av = ((bm.availability || {}).views || {})[n.view];
+  if (av) {
+    out.push(["Data through", av.last_day_with_data || "no data in window"]);
+    const gaps = Object.entries(av.unavailable).map(([d, r]) => `${d} ${Math.round(r * 100)}%`).join(", ");
+    if (gaps) out.push(["Unavailable splits", gaps]);
+  }
+  return out.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+}
+
 function detail() {
   const n = N[state.sel];
   // The panel lists this metric's own edges; its twins are one click away in the Same quantity section.
@@ -237,7 +256,7 @@ function detail() {
     <div class="formula">${esc(n.formula)}</div>
     <dl class="facts"><dt>View</dt><dd>${n.view}</dd><dt>Date axis</dt><dd>${n.date_axis}</dd><dt>Grain</dt><dd>${n.grain}</dd>
     <dt>Aggregation</dt><dd>${n.aggregation} · ${n.unit}</dd><dt>Tier</dt><dd>${tierOf(n)} · ${(DATA.tiers[tierOf(n)] || {}).name || ""}</dd>
-    <dt>Status</dt><dd>${n.status}${n.allocated ? " · allocated (never a driver of its own product's revenue)" : ""}</dd></dl>`;
+    <dt>Status</dt><dd>${n.status}${n.allocated ? " · allocated (never a driver of its own product's revenue)" : ""}</dd>${businessFacts(n)}</dl>`;
   for (const kind of ORDER) {
     const list = groups[kind];
     if (!list) continue;

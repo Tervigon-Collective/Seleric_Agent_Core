@@ -1,0 +1,75 @@
+# Business model layer of the semantic graph (plan 2026-10-29, layers 2a / 2b / 2e / 2f). Hand-authored, reviewed.
+# scripts/build_dependency_graph.py checks every id here against catalogue/ and emits the `business_model` section of
+# doc/dependency_graph/dependency_graph.json; the agent vendors it (Seleric_Agent scripts/vendor_priors.py).
+#
+# What is NOT authored here because the catalogue or a measurement already states it:
+#   - grain twins (a daily view and its hourly binding): derived from each metric's `bindings` with granularity hour
+#   - availability (fill rate per dimension, last day with data): measured by scripts/measure_availability.py
+#   - accounting identities and their direction: formula.composition (component -> total, decomposed top-down only)
+#   - co-measures (same events, two systems): catalogue_src/causal_priors.yaml co_measures
+
+version: 1
+
+# --------------------------------------------------------------------------- 2a entities and keys
+# Each entity lists the catalogue dimension ids that identify it, most precise first. The builder works out, per
+# view, which key the view carries, and for every pair of views that both carry the entity the keys they share
+# (a conformed join). Two views that carry the entity with no shared key are a join gap, reported as such.
+# `same_key` names dimension ids that hold the same identifier under another name (a join is valid across them).
+entities:
+  order:
+    keys: [order_id, order_name, root_order_id]
+  product:
+    keys: [product_id, variant_id, sku, product_handle, product_title, variant_title]
+    same_key:
+      - [product_id, listing_product_id, interaction_product_id]
+      - [product_handle, listing_product_handle]
+  campaign:
+    keys: [campaign_id, campaign_key, campaign_name]
+  ad_set:
+    keys: [adset_id, adset_name]
+  ad:
+    keys: [ad_id, ad_name]
+
+# --------------------------------------------------------------------------- 2b processes and stages
+# An ordered process. Each stage names the catalogue metrics that measure it, by unit:
+#   events          how many times the action happened (one session can add to cart five times)
+#   session_share   the share of all sessions that reached the stage (distinct sessions ÷ sessions)
+#   step_rate       the share of sessions at the previous stage that reached this one
+#   ledger          the same stage counted by the order ledger, where one exists (a co-measure, never a cause)
+# A rate of events per session is not a share of sessions: "add-to-cart rate" is session_share, never events ÷ sessions.
+processes:
+  web_purchase_funnel:
+    unit: session
+    base: sessions
+    date_dimension: session_date
+    stages:
+      - {id: session, events: sessions}
+      - {id: product_view, events: session_product_views, session_share: product_view_rate}
+      - {id: add_to_cart, events: add_to_carts, session_share: add_to_cart_rate}
+      - {id: checkout, session_share: checkout_rate, step_rate: add_to_cart_to_checkout_rate}
+      - {id: purchase, events: funnel_purchases, session_share: conversion_rate, step_rate: checkout_to_purchase_rate,
+         ledger: orders}
+
+# --------------------------------------------------------------------------- 2e period and default policies
+policies:
+  periods:
+    # The window used when the question names none, by question kind. The answer always states the window it used.
+    default_window:
+      lookup: yesterday
+      status: last_7_complete_days
+      trend: last_28_complete_days
+      comparison: previous_period
+    state_window: always
+    # Comparing two periods of unequal length: totals are compared over equal lengths; the trimmed days are named.
+    unequal_comparison: {rule: trim_to_equal_length, state_trim: true}
+    # A diagnosis reads its window from the conversation (the period the user is looking at); "yesterday vs usual"
+    # only when the conversation has no period.
+    diagnosis_window: from_context
+  date_axis:
+    # Owner rule 2026-10-21: what happens after the order (cancels, RTO, returns) is reported on the day it happened;
+    # everything else on the order date. Given by funnel tier (causal_priors tiers), not by metric name.
+    event_date_tiers: [post_purchase]
+    default: order_date
+  # 2f: a definition question ("what is net ROAS") is answered from the catalogue formula, and a stated definition
+  # must match it.
+  definitions: {source: catalogue_formula, check_claims: true}

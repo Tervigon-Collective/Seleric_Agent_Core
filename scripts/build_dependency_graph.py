@@ -6,6 +6,9 @@ Sources, each with its own standard of evidence (the `basis` of every edge says 
     catalogue/concepts/*.yaml       date / scope axes of one concept -> same quantity twins  (definitional)
     catalogue_src/causal_priors.yaml mechanisms, feedback, co-measures, subsets, allocations, tiers (reviewed prior)
     catalogue/hierarchies.yaml, dimensions/core.yaml                                        (where-graph)
+    catalogue_src/business_model.yaml entities, processes / stages, period and definition policies (reviewed)
+    catalogue/metrics bindings (granularity hour)                    grain twins                 (definitional)
+    doc/dependency_graph/availability.json fill rate per dimension, last day with data (measured)
 
 Outputs doc/dependency_graph/dependency_graph.json (for the agent's diagnosis engine) and DEPENDENCY_GRAPH.md
 (for people). Exit 1 if a validation fails: unknown ids, a causal edge between two measurements of the same
@@ -123,6 +126,9 @@ def build() -> tuple[Graph, dict]:
             "formula": m.get("formula", {}).get("human_readable", ""),
             "ratio": {"numerator": rc.get("numerator"), "denominator": rc.get("denominator")} if rc else None,
         }
+    for v in view_tiers:
+        if v not in views:
+            g.errors.append(f"view_tiers: unknown view {v!r}")
     for mid in overrides:
         if mid not in metrics:
             g.errors.append(f"tier_overrides: unknown metric {mid!r}")
@@ -205,7 +211,106 @@ def build() -> tuple[Graph, dict]:
     validate(g)
     where = build_where(hierarchies, dimensions)
     where["tiers"] = {int(k): v for k, v in (priors.get("tiers") or {}).items()}
+    all_dims = dimensions + [d for f in sorted((CAT / "dimensions").glob("*.yaml")) if f.name != "core.yaml"
+                             for d in _load_yaml(f).get("dimensions", [])]
+    where["business_model"] = build_business_model(g, metrics, views, all_dims, where["tiers"])
     return g, where
+
+
+# ---------------------------------------------------------------------------- business model (plan 2026-10-29)
+def build_business_model(g: Graph, metrics: dict, views: dict, dimensions: list[dict], tiers: dict) -> dict:
+    """Entities with their key per view and conformed joins, processes with their stage metrics, grain twins from the
+    metrics' hourly bindings, measured availability and the period / definition policies. Unknown ids are errors."""
+    src = _load_yaml(SRC / "business_model.yaml")
+    dim_views: dict[str, set[str]] = {}
+    for d in dimensions:  # one id may be declared in several dimension files (core and pdp): its views add up
+        if not d.get("is_time"):
+            dim_views.setdefault(d["id"], set()).update(d.get("views") or {})
+
+    entities = {}
+    for name, ent in (src.get("entities") or {}).items():
+        same = {k: grp[0] for grp in ent.get("same_key", []) for k in grp}
+        keys = list(ent.get("keys", [])) + [k for grp in ent.get("same_key", []) for k in grp[1:]]
+        for k in keys:
+            if k not in dim_views:
+                g.errors.append(f"business_model.entities.{name}: unknown dimension {k!r}")
+        carried: dict[str, list[str]] = {}
+        for k in keys:
+            for v in sorted(dim_views.get(k, ())):
+                carried.setdefault(v, []).append(k)
+        joins, gaps = [], []
+        names = sorted(carried)
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                on = [k for k in carried[a] if same.get(k, k) in {same.get(x, x) for x in carried[b]}]
+                (joins if on else gaps).append({"a": a, "b": b, **({"on": on} if on else
+                                                                {"a_keys": carried[a], "b_keys": carried[b]})})
+        entities[name] = {"keys": keys, "keys_by_view": carried, "same_key": ent.get("same_key", []),
+                          "joins": joins, "join_gaps": gaps}
+        for gap in gaps:
+            g.warnings.append(f"entity {name}: {gap['a']} and {gap['b']} share no key "
+                              f"({'/'.join(gap['a_keys'])} vs {'/'.join(gap['b_keys'])})")
+
+    processes = {}
+    roles = {"events": "additive", "session_share": "ratio", "step_rate": "ratio", "ledger": "additive"}
+    for name, proc in (src.get("processes") or {}).items():
+        if proc.get("base") not in metrics:
+            g.errors.append(f"business_model.processes.{name}: unknown base metric {proc.get('base')!r}")
+        stages = []
+        for st in proc.get("stages", []):
+            for role, agg in roles.items():
+                mid = st.get(role)
+                if mid is None:
+                    continue
+                if mid not in metrics:
+                    g.errors.append(f"business_model.processes.{name}.{st['id']}.{role}: unknown metric {mid!r}")
+                elif metrics[mid].get("aggregation") != agg:
+                    g.errors.append(f"business_model.processes.{name}.{st['id']}.{role}: {mid} is "
+                                    f"{metrics[mid].get('aggregation')}, a {role} must be {agg}")
+            stages.append({k: v for k, v in st.items()})
+        processes[name] = {**{k: v for k, v in proc.items() if k != "stages"}, "stages": stages}
+
+    twins: dict[tuple[str, str], dict] = {}
+    for mid, m in metrics.items():
+        for b in m.get("bindings") or []:
+            if "hour" not in (b.get("granularities") or []):
+                continue
+            daily, hourly = m["cube_mapping"]["view"], b.get("view")
+            if hourly not in views:
+                g.errors.append(f"{mid}: hourly binding on unknown view {hourly!r}")
+                continue
+            if not views[hourly].get("datetime_dimension"):
+                g.errors.append(f"{mid}: hourly binding view {hourly} has no datetime_dimension")
+                continue
+            t = twins.setdefault((daily, hourly), {"daily": daily, "hourly": hourly,
+                                                    "datetime_dimension": views[hourly]["datetime_dimension"],
+                                                    "metrics": []})
+            t["metrics"].append(mid)
+
+    availability = {}
+    avail_file = OUT / "availability.json"
+    if avail_file.exists():
+        raw = json.loads(avail_file.read_text())
+        for view, e in (raw.get("views") or {}).items():
+            if view not in views:
+                g.errors.append(f"availability.json: unknown view {view!r} (re-run scripts/measure_availability.py)")
+                continue
+            unavailable = {d: x["fill_rate"] for d, x in (e.get("dimensions") or {}).items()
+                           if x.get("available") is False}
+            availability[view] = {"last_day_with_data": e.get("last_day_with_data"), "unavailable": unavailable}
+        availability = {"measured_on": raw.get("measured_on"), "window": raw.get("window"),
+                        "unavailable_below": raw.get("unavailable_below"), "views": availability}
+    else:
+        g.warnings.append("doc/dependency_graph/availability.json missing: run scripts/measure_availability.py")
+
+    policies = src.get("policies") or {}
+    tier_names = {v["name"] if isinstance(v, dict) else v for v in tiers.values()}
+    for t in (policies.get("date_axis") or {}).get("event_date_tiers", []):
+        if t not in tier_names:
+            g.errors.append(f"business_model.policies.date_axis: unknown tier {t!r}")
+    return {"version": src.get("version", 1), "entities": entities, "processes": processes,
+            "grain_twins": [{**t, "metrics": sorted(t["metrics"])} for _, t in sorted(twins.items())],
+            "availability": availability, "policies": policies}
 
 
 # ---------------------------------------------------------------------------- validation
@@ -306,6 +411,7 @@ def to_json(g: Graph, where: dict) -> dict:
             "feedback": "lagged reaction of a lever to results (budget / bidding)",
         },
         "tiers": where.pop("tiers", {}),
+        "business_model": where.pop("business_model", {}),
         "counts": dict(sorted(counts.items())),
         "nodes": list(g.nodes.values()),
         "edges": g.edges,
@@ -455,7 +561,31 @@ def to_markdown(g: Graph, data: dict) -> str:
         w(f"| `{d['id']}` | {', '.join(d['views'])} |")
     w("")
 
-    w("## 7. Gaps and checks\n")
+    bm = data.get("business_model") or {}
+    w("## 7. Business model: entities, processes, grain twins, availability\n")
+    w("From `catalogue_src/business_model.yaml`, the metrics' hourly bindings and `availability.json` (measured).\n")
+    w("| Entity | Keys | Views | Conformed joins | Join gaps |\n|---|---|---|---|---|")
+    for name, e in (bm.get("entities") or {}).items():
+        w(f"| {name} | {', '.join(f'`{k}`' for k in e['keys'])} | {len(e['keys_by_view'])} | {len(e['joins'])} | "
+          + (", ".join(f"{x['a']}↔{x['b']}" for x in e["join_gaps"]) or "none") + " |")
+    for name, p in (bm.get("processes") or {}).items():
+        w(f"\n**Process `{name}`** (unit {p.get('unit')}, base `{p.get('base')}`):\n")
+        w("| Stage | Events | Share of sessions | Step rate | Ledger |\n|---|---|---|---|---|")
+        for st in p["stages"]:
+            w(f"| {st['id']} | " + " | ".join(f"`{st[r]}`" if st.get(r) else "" for r in
+                                             ("events", "session_share", "step_rate", "ledger")) + " |")
+    w("\n| Daily view | Hourly twin | Hour member | Metrics |\n|---|---|---|---|")
+    for t in bm.get("grain_twins") or []:
+        w(f"| {t['daily']} | {t['hourly']} | {t['datetime_dimension']} | {len(t['metrics'])} |")
+    av = bm.get("availability") or {}
+    w(f"\nAvailability measured {av.get('measured_on', 'never')} over {av.get('window')}; a dimension filled on under "
+      f"{av.get('unavailable_below')} of the view's base measure is unavailable:\n")
+    w("| View | Last day with data | Unavailable dimensions |\n|---|---|---|")
+    for v, x in sorted((av.get("views") or {}).items()):
+        w(f"| {v} | {x['last_day_with_data']} | " + ", ".join(f"`{d}` ({r:.0%})" for d, r in x["unavailable"].items()) + " |")
+    w("")
+
+    w("## 8. Gaps and checks\n")
     broken = sorted(n for n in N if N[n]["status"] == "broken")
     w(f"- Broken in the catalogue (do not use as evidence): {', '.join(f'`{b}`' for b in broken) or 'none'}.")
     w(f"- Metrics with no edge at all ({len(isolated)}): {', '.join(f'`{x}`' for x in isolated) or 'none'}. They can "

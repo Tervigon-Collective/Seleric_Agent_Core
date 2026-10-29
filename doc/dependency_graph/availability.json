@@ -1,0 +1,2354 @@
+{
+ "brand": "20",
+ "catalogue_defects": [],
+ "generated_by": "scripts/measure_availability.py",
+ "measured_on": "2026-10-29",
+ "unavailable_below": 0.05,
+ "version": 1,
+ "views": {
+  "attribution": {
+   "base_measure": "attribution.touches",
+   "base_total": 1719.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.6486
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.6486
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.9314
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.6486
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.6486
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.8621
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.8621
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "touch_sequence": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "touch_type": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "commerce": {
+   "base_measure": "commerce.orders",
+   "base_total": 951.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.6151
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.6151
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.919
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.6151
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.6151
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "attribution_confidence": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "attribution_model_used": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_variant_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.8507
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.8507
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "courier_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "days_since_prev_order": {
+     "available": true,
+     "fill_rate": 0.2702
+    },
+    "event_date_source": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "financial_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "fulfillment_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_cancelled": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_cod": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_first_order": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_maturing": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_new_customer": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_placement_order": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_prepaid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_refunded": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_undated": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_event_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_seq": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "outcome": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "outcome_evidence": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_bucket": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_gateway": {
+     "available": true,
+     "fill_rate": 0.9968
+    },
+    "payment_method": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_source": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "refund_class": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "return_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "root_order_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_city": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_country": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_pincode": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_state": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "customers": {
+   "base_measure": "customers.customers",
+   "base_total": 901.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "accepts_marketing": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "acquisition_campaign": {
+     "available": true,
+     "fill_rate": 0.7913
+    },
+    "acquisition_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "acquisition_platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "default_city": {
+     "available": true,
+     "fill_rate": 0.9967
+    },
+    "default_country_code": {
+     "available": true,
+     "fill_rate": 0.444
+    },
+    "default_province": {
+     "available": true,
+     "fill_rate": 0.4428
+    },
+    "first_order_product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "first_order_product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "first_order_sku": {
+     "available": true,
+     "fill_rate": 0.9956
+    },
+    "first_order_variant_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_repeat_customer": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "lifetime_order_count": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "finance": {
+   "base_measure": "finance.channel_orders",
+   "base_total": 951.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.6151
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.6151
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.9138
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.6151
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.6151
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "attribution_member": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.8507
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.8507
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "event_close_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "event_date_source": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_maturing": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_new_customer": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_undated": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_close_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_pnl_row_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_bucket": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_region": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "funnel_orders": {
+   "base_measure": "funnel_orders.funnel_order_purchases",
+   "base_total": 950.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.6147
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.6147
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.9305
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.6147
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.6147
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.8505
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.8505
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "paid_media": {
+   "base_measure": "paid_media.impressions",
+   "base_total": 4547096.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "account_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.8573
+    },
+    "ad_key": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.8573
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.8573
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.8573
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_key": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "device": {
+     "available": true,
+     "fill_rate": 0.3981
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "network": {
+     "available": true,
+     "fill_rate": 0.3981
+    },
+    "paid_media_row_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "paid_media_changes": {
+   "base_measure": "paid_media_changes.status_changes",
+   "base_total": 512.0,
+   "days_with_data": 27,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.6758
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.6758
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.8066
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.8066
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "changed_fields": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "entity_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "entity_name": {
+     "available": true,
+     "fill_rate": 0.9941
+    },
+    "entity_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "prev_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sold_product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sold_product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sold_sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "status": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "payments": {
+   "base_measure": "payments.transactions",
+   "base_total": 1543.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.9138
+    },
+    "basket_product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "basket_sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.8419
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.8419
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_cod": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_new_customer": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_refund": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_successful": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_outcome": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_class": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_gateway": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_method": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "transaction_kind": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "transaction_status": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "pdp_interaction_log": {
+   "base_measure": "pdp_interaction_log.pdp_interactions",
+   "base_total": 5386.0,
+   "days_with_data": 2,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "interaction_action": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "interaction_product_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "interaction_section_id": {
+     "available": true,
+     "fill_rate": 0.9766
+    },
+    "interaction_template_key": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "interaction_viewport_class": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "pdp_section_reach": {
+   "base_measure": "pdp_section_reach.section_exposed",
+   "base_total": 40230.0,
+   "days_with_data": 2,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "layout_version": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "placement": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_handle": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "reached": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "render_state": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "section_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "section_instance_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "template_key": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "viewport_class": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "pdp_visits": {
+   "base_measure": "pdp_visits.pdp_page_views",
+   "base_total": 4344.0,
+   "days_with_data": 2,
+   "dimensions": {
+    "added_to_cart": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "browser": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.7311
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "device_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "furthest_section_instance_id": {
+     "available": true,
+     "fill_rate": 0.7581
+    },
+    "geo_city": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "geo_region": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "has_snapshot": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_engaged": {
+     "available": true,
+     "fill_rate": 0.8738
+    },
+    "last_checkpoint_reason": {
+     "available": true,
+     "fill_rate": 0.8442
+    },
+    "layout_version": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pdp_index_in_session": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_handle": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "purchased": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "template_key": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "viewport_class": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "procurement_sampling": {
+   "base_measure": "procurement_sampling.sampling_variant_count",
+   "base_total": 123.0,
+   "days_with_data": 9,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "price_category": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_category": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sample_moved_to_inventory": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sku": {
+     "available": true,
+     "fill_rate": 0.5772
+    }
+   },
+   "last_day_with_data": "2026-10-27"
+  },
+  "product_ads": {
+   "base_measure": "product_ads.product_impressions",
+   "base_total": 4547096.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.3582
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.3582
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.3582
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.3582
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "allocation_row_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "allocation_rule_version": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "in_catalogue": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_cod": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_cost_set": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_maturing": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_new_customer": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "line_item_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "order_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_bucket": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "payment_gateway": {
+     "available": true,
+     "fill_rate": 0.5674
+    },
+    "payment_method": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "price": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "product_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_city": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "shipping_region": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "shipping_state": {
+     "available": true,
+     "fill_rate": 0.5692
+    },
+    "sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "variant_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "variant_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "product_profit": {
+   "base_measure": "product_profit.units_ordered",
+   "base_total": 1317.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.5877
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.5877
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.8975
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.5877
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.5877
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.8398
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.8398
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "event_date_source": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "in_catalogue": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_cod": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_cost_set": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_new_customer": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_order_level": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_undated": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "line_item_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "line_outcome": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_bucket": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_gateway": {
+     "available": true,
+     "fill_rate": 0.9939
+    },
+    "payment_method": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "price": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_city": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_region": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "shipping_state": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "variant_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "variant_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "purchase_order_lines": {
+   "base_measure": "purchase_order_lines.line_ordered_units",
+   "base_total": 2256.0,
+   "days_with_data": 13,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pr_number": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_category": {
+     "available": true,
+     "fill_rate": 0.3865
+    },
+    "product_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "qc_status": {
+     "available": true,
+     "fill_rate": 0.6011
+    },
+    "request_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor_name": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-27"
+  },
+  "purchase_orders": {
+   "base_measure": "purchase_orders.po_ordered_units",
+   "base_total": 2256.0,
+   "days_with_data": 13,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_open": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_overdue": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pr_number": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor_name": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-27"
+  },
+  "quality_checks": {
+   "base_measure": "quality_checks.qc_invoice_units",
+   "base_total": 1551.0,
+   "days_with_data": 7,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pr_number": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor_name": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-27"
+  },
+  "returns": {
+   "base_measure": "returns.exchange_refund_count",
+   "base_total": 88.0,
+   "days_with_data": 9,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.4432
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.4432
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.6477
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.4432
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.4432
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.6023
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.6023
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "has_money_refund": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_cod": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_new_customer": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "order_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "outcome": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "outcome_evidence": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "payment_bucket": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_title": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "refund_class": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "restock_type": {
+     "available": true,
+     "fill_rate": 0.9091
+    },
+    "return_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "variant_title": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "stock_layers": {
+   "base_measure": "stock_layers.received_units",
+   "base_total": 1501.0,
+   "days_with_data": 7,
+   "dimensions": {
+    "age_days": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "has_remaining": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pr_number": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor_name": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-27"
+  },
+  "stock_levels": {
+   "base_measure": "stock_levels.available_units",
+   "base_total": 9043.0,
+   "days_with_data": 23,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "days_since_last_movement": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "oldest_stock_age_days": {
+     "available": true,
+     "fill_rate": 0.2984
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_source_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sku": {
+     "available": true,
+     "fill_rate": 0.9401
+    },
+    "variant_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "warehouse_id": {
+     "available": false,
+     "fill_rate": 0.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "stock_movements": {
+   "base_measure": "stock_movements.units_in",
+   "base_total": 1632.0,
+   "days_with_data": 22,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_inbound": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "movement_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "reference_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sku": {
+     "available": true,
+     "fill_rate": 0.6703
+    },
+    "variant_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "warehouse_id": {
+     "available": false,
+     "fill_rate": 0.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "stock_sync_errors": {
+   "base_measure": "stock_sync_errors.inventory_sync_errors",
+   "base_total": 226.0,
+   "days_with_data": 22,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "error_code": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_resolved": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "movement_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sku": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "source_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "vendors": {
+   "base_measure": "vendors.vendor_count",
+   "base_total": 3.0,
+   "days_with_data": 3,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "pk": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor_gst_number": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor_name": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "vendor_status": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-27"
+  },
+  "web_event_detail": {
+   "base_measure": "web_event_detail.event_count",
+   "base_total": 518272.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.4594
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.4594
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.8279
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.4594
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.4594
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.6879
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.6879
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "collection": {
+     "available": true,
+     "fill_rate": 0.0849
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "device_type": {
+     "available": false,
+     "fill_rate": 0.0
+    },
+    "event_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "geo_city": {
+     "available": true,
+     "fill_rate": 0.7226
+    },
+    "geo_country": {
+     "available": true,
+     "fill_rate": 0.7226
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "landing_page_path": {
+     "available": true,
+     "fill_rate": 0.9989
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "page_path": {
+     "available": true,
+     "fill_rate": 0.9982
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "product_title": {
+     "available": true,
+     "fill_rate": 0.24
+    },
+    "sku": {
+     "available": true,
+     "fill_rate": 0.2378
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "web_events": {
+   "base_measure": "web_events.web_events",
+   "base_total": 518287.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "event_type": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "web_funnel": {
+   "base_measure": "web_funnel.funnel_purchases",
+   "base_total": 951.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.9274
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  },
+  "web_sessions": {
+   "base_measure": "web_sessions.session_page_views",
+   "base_total": 168057.0,
+   "days_with_data": 28,
+   "dimensions": {
+    "ad_format": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "ad_id": {
+     "available": true,
+     "fill_rate": 0.4699
+    },
+    "ad_key": {
+     "available": true,
+     "fill_rate": 0.8014
+    },
+    "ad_name": {
+     "available": true,
+     "fill_rate": 0.4699
+    },
+    "ad_platform": {
+     "available": true,
+     "fill_rate": 0.814
+    },
+    "ad_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "adset_id": {
+     "available": true,
+     "fill_rate": 0.4699
+    },
+    "adset_name": {
+     "available": true,
+     "fill_rate": 0.4699
+    },
+    "adset_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "brand_id": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "browser_family": {
+     "available": false,
+     "fill_rate": 0.0
+    },
+    "campaign_id": {
+     "available": true,
+     "fill_rate": 0.7448
+    },
+    "campaign_key": {
+     "available": true,
+     "fill_rate": 0.8014
+    },
+    "campaign_name": {
+     "available": true,
+     "fill_rate": 0.7448
+    },
+    "campaign_objective": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_status": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "campaign_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "creative_type": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "device_type": {
+     "available": false,
+     "fill_rate": 0.0
+    },
+    "finance_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "funnel_stage": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "geo_city": {
+     "available": true,
+     "fill_rate": 0.7212
+    },
+    "geo_country": {
+     "available": true,
+     "fill_rate": 0.7212
+    },
+    "geo_region": {
+     "available": true,
+     "fill_rate": 0.7207
+    },
+    "is_bounce": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_converted": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_lpv": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "is_paid": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "landing_page_path": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "medium_group": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "os_family": {
+     "available": false,
+     "fill_rate": 0.0
+    },
+    "platform": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "session_hour": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "sub_channel": {
+     "available": true,
+     "fill_rate": 1.0
+    },
+    "viewed_product_title": {
+     "available": true,
+     "fill_rate": 0.7893
+    },
+    "viewed_sku": {
+     "available": true,
+     "fill_rate": 0.7858
+    }
+   },
+   "last_day_with_data": "2026-10-28"
+  }
+ },
+ "window": [
+  "2026-10-01",
+  "2026-10-28"
+ ]
+}

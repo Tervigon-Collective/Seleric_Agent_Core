@@ -62,3 +62,20 @@ def test_committed_json_is_current(built):
     _, _, data = built
     committed = json.loads((ROOT / "doc" / "dependency_graph" / "dependency_graph.json").read_text())
     assert committed == json.loads(json.dumps(data, ensure_ascii=False)), "re-run scripts/build_dependency_graph.py"
+
+
+def test_every_metric_on_a_mechanism_has_a_funnel_tier(built):
+    _, g, _ = built
+    on = {e[k] for e in g.edges if e["kind"] in ("mechanism", "feedback") for k in ("from", "to")}
+    assert [m for m in sorted(on) if g.nodes[m]["tier"] is None] == []
+
+
+def test_the_business_model_names_only_catalogue_metrics_and_gives_each_stage_a_unit(built):
+    _, g, data = built
+    bm = data["business_model"]
+    for proc in bm["processes"].values():
+        for st in proc["stages"]:
+            named = [st[k] for k in ("events", "session_share", "step_rate", "ledger") if st.get(k)]
+            assert named and all(m in g.nodes for m in named), st
+    for twin in bm["grain_twins"]:
+        assert twin["daily"] != twin["hourly"] and twin["metrics"], twin
