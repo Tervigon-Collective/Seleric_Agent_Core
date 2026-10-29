@@ -380,7 +380,20 @@ class QueryPlanner:
         for d in [*request.dimensions, *(f.dimension for f in request.filters)]:
             dim = self.catalogue.resolve_dimension(d)
             asked.add(dim.id if dim is not None else d)
+        # A comparison whose current window includes today compares part of a day with whole days. A metric on a view
+        # with no clock time is served from its hourly binding, where the comparison can be cut at the same hour.
+        partial_today = bool(request.compare_period) and resolve_time_range(request.time_range)[1] >= _ist_today()
         for m in metrics:
+            view_def = self.catalogue.cat.views.get(m.cube_mapping.view)
+            needs_clock = partial_today and m.cube_mapping.time_dimension is None and not (view_def and view_def.datetime_dimension)
+            if needs_clock and not any("hour" in b.granularities for b in m.bindings):
+                raise PlanError(
+                    f"'{m.id}' is daily only (view '{m.cube_mapping.view}' has no time of day), so comparing a window "
+                    f"that includes today with '{request.compare_period}' would compare a partial day with full days. "
+                    "End the window yesterday, or ask for a metric with an hourly view.",
+                    suggestions=sorted(x.id for x in self.catalogue.cat.metrics.values()
+                                       if x.category == m.category and any("hour" in b.granularities for b in x.bindings)),
+                )
             for did, allowed in m.valid_for.items():
                 allowed_l = {a.lower() for a in allowed}
                 given = [f for f in request.filters if f.dimension == did]
@@ -400,7 +413,7 @@ class QueryPlanner:
                         f"(other metrics in this request are not). {m.valid_for_reason or ''}".strip()
                     )
             for b in m.bindings:
-                if request.granularity in b.granularities or (asked & set(b.dimensions)):
+                if request.granularity in b.granularities or (asked & set(b.dimensions)) or (needs_clock and "hour" in b.granularities):
                     # SEM-16: Enforce dataset contract grain and policies
                     contracts = get_contract_for_view(b.view, self.dataset_contracts)
                     for c in contracts:

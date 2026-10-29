@@ -360,3 +360,26 @@ def test_agent_policy_is_in_the_catalogue_and_the_bootstrap(v3):
     assert rows[with_direction]["direction_bad"] == policy[with_direction]["direction_bad"]
     assert rows["net_roas"]["agent_domain"] == "performance"
     assert not any(m.direction_bad for mid, m in v3.cat.metrics.items() if mid not in policy)
+
+
+def test_a_comparison_that_includes_today_serves_a_daily_metric_from_its_hourly_view(planner, cube):
+    """ad spend today vs yesterday: paid_media has no time of day, so the comparison is served from paid_media_hourly,
+    where both sides can cover the same hours (bug 1 of the 2026-10-29 UAT)."""
+    out = asyncio.run(planner.run(QueryRequest(measures=["ad_spend"], time_range=TimeRange(preset="today"),
+                                               compare_period="previous_period")))
+    assert {q["measures"][0] for q in cube.queries[-2:]} == {"paid_media_hourly.ad_spend"}
+    assert any("hourly" in w for w in out["warnings"])
+
+
+def test_a_comparison_that_includes_today_on_a_daily_only_metric_is_refused_and_says_why(planner, v3):
+    daily_only = next(m for m in sorted(v3.cat.metrics.values(), key=lambda m: m.id)
+                      if m.status != "broken" and m.cube_mapping.time_dimension is None and not m.bindings
+                      and not v3.cat.views[m.cube_mapping.view].datetime_dimension)
+    with pytest.raises(PlanError, match="partial day"):
+        asyncio.run(planner.run(QueryRequest(measures=[daily_only.id], time_range=TimeRange(preset="today"),
+                                             compare_period="previous_period")))
+
+
+def test_a_comparison_of_whole_days_stays_on_the_daily_view(planner, cube):
+    asyncio.run(planner.run(QueryRequest(measures=["ad_spend"], time_range=SEP, compare_period="previous_period")))
+    assert {q["measures"][0] for q in cube.queries[-2:]} == {"paid_media.ad_spend"}
