@@ -28,7 +28,7 @@ from .store import AdsStore, hash_secret
 logger = structlog.get_logger()
 
 READ, WRITE, ADMIN = "ads:read", "ads:write", "ads:admin"
-SECRET_KWARGS = frozenset({"access_token", "appsecret_proof", "developer_token", "refresh_token"})
+SECRET_KWARGS = frozenset({"access_token", "appsecret_proof", "developer_token", "refresh_token", "google_config"})
 
 
 @dataclass(frozen=True)
@@ -271,8 +271,8 @@ class AdsGateway:
         if dry:
             result = {"dry_run": True, "requests": p.captured, "stub_result": result}
         else:
-            new_id = spec.created_id(result)
-            if new_id:
+            new_ids = spec.created_id(result)
+            for new_id in new_ids if isinstance(new_ids, list) else [new_ids] if new_ids else []:
                 self.store.add_owned(new_id, spec.platform, spec.created_type or spec.entity_type,
                                      a["brand_id"], a["account_id"], a["entity_id"] or a["parent_id"], action_id)
         self.store.transition(action_id, "executing", "executed", result_json=result,

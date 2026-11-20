@@ -8,6 +8,7 @@ import structlog
 from ..gateway.auth import request_caller
 from .brand_envs import BrandEnvs
 from .gateway import AdsGateway, Caller
+from .google import tools as google_tools
 from .meta import tools as meta_tools
 from .meta.vendor import api as meta_api
 from .notify import Notifier
@@ -24,12 +25,13 @@ class AdsService:
         meta_api.META_GRAPH_API_VERSION = settings.meta_api_version
         meta_api.META_GRAPH_API_BASE = f"https://graph.facebook.com/{settings.meta_api_version}"
         self.meta = meta_tools.MetaAdapter(self.envs, settings.ads_default_brand)
+        self.google = google_tools.GoogleAdapter(self.envs, settings)
         self.notifier = Notifier(settings)
         self.gateway = AdsGateway(
-            store=self.store, audit=audit, adapters={"meta": self.meta},
+            store=self.store, audit=audit, adapters={"meta": self.meta, "google": self.google},
             kill_env=not settings.write_enabled, dry_run_env=settings.ads_dry_run,
             notify=self.notifier.pending)
-        for spec in meta_tools.write_specs().values():
+        for spec in [*meta_tools.write_specs().values(), *google_tools.write_specs().values()]:
             self.gateway.register(spec)
 
     def caller(self) -> Caller:

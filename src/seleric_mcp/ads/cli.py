@@ -29,6 +29,7 @@ ROLE_SCOPES = {"viewer": ["ads:read"], "operator": ["ads:read", "ads:write"],
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="seleric_mcp.ads.cli")
+    ap.add_argument("--env-file", help="extra .env to load (e.g. the server's, for brand_envs creds)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("mint")
     m.add_argument("--name", required=True)
@@ -46,6 +47,10 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--reject", action="store_true")
     d.add_argument("--note", default="")
     a = ap.parse_args(argv)
+    if a.env_file:
+        from dotenv import load_dotenv
+
+        load_dotenv(a.env_file, override=False)
     settings = load_settings()
     db = Database(settings.db_path)
     store = AdsStore(db)

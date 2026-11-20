@@ -20,6 +20,7 @@ import yaml
 from mcp.types import ToolAnnotations
 
 from .gateway import ADMIN, READ, WRITE
+from .google import tools as google_tools
 from .meta import tools as meta_tools
 from .meta.vendor import TOOLS as VENDOR_TOOLS
 from .policy import Action, Context, effective_rules, evaluate
@@ -124,6 +125,25 @@ def register_ads_tools(mcp, ads, settings) -> None:
             _meta_write(mcp, ads, spec)
     for name, fn in meta_tools.READ_EXTRAS.items():
         _meta_read(mcp, ads, name, fn)
+
+    # ---- Google Ads (v25) ----
+    for name, fn in google_tools.read_tools(ads.google).items():
+        async def gread(_fn=fn, **kw):
+            ads.gateway.require(ads.caller(), READ)
+            return await _fn(**kw)
+        _register(mcp, f"ads_google_{name}", gread, inspect.signature(fn),
+                  "[Google Ads] " + (inspect.getdoc(fn) or name) + "\n\nSeleric: read-only; credentials from "
+                  "core.brand_envs (customer_id must be a brand account).", READ_ANN)
+    for spec in gw.specs.values():
+        if spec.platform == "google":
+            sig = inspect.signature(spec.run)
+            sig = sig.replace(parameters=[p for p in sig.parameters.values() if p.name != "google_config"])
+
+            async def gwrite(_spec=spec, **kw):
+                return await gw.write(_spec, ads.caller(), kw)
+            ann = CREATE_ANN if spec.op in ("create", "upload") else CHANGE_ANN
+            _register(mcp, spec.tool, gwrite, sig, "[Google Ads] " + (inspect.getdoc(spec.run) or spec.tool)
+                      + WRITE_NOTE.replace("on Meta", "on Google Ads"), ann)
 
     # ---- actions / approvals ----
     @mcp.tool(annotations=LOCAL_READ)

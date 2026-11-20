@@ -123,7 +123,7 @@ async def test_all_registered_tools_are_the_expected_set(built_server):
         "insights_explain",
     }
     # Ads v2 (D-239): every vendored pipeboard Meta tool + duplicate/report,
-    # plus the policy/approval/admin surface. Google lands in phase 5.
+    # plus the policy/approval/admin surface and the Google Ads v25 tools.
     meta_reads = {
         "compute_image_crops", "estimate_audience_size", "get_account_info", "get_account_pages",
         "get_ad_accounts", "get_ad_creatives", "get_ad_details", "get_ad_image", "get_ad_video",
@@ -144,7 +144,12 @@ async def test_all_registered_tools_are_the_expected_set(built_server):
         "ads_policy_export", "ads_policy_simulate", "ads_admin_switches_get", "ads_admin_switches_set",
         "ads_admin_keys_list", "ads_admin_keys_mint", "ads_admin_keys_revoke", "ads_admin_oauth_role_set",
     }
-    google_ads: set[str] = set()
+    google_ads = {f"ads_google_{n}" for n in (
+        "accounts_list", "query", "campaigns_list", "ad_groups_list", "ads_list", "keywords_list",
+        "budgets_list", "assets_list", "report", "keyword_ideas", "geo_targets_suggest",
+        "budget_create", "budget_update", "campaign_create", "campaign_update", "ad_group_create",
+        "ad_group_update", "responsive_search_ad_create", "ad_update", "keywords_add", "keyword_update",
+        "campaign_criteria_add", "sitelink_asset_create", "image_asset_create", "campaign_asset_link")}
     # Ads management tools are third-party APIs, off by default.
     assert names == analytics_tools
     assert not any(n.startswith("ads_") for n in names)
@@ -155,10 +160,10 @@ async def test_all_registered_tools_are_the_expected_set(built_server):
     enabled_names = {t.name for t in enabled._tool_manager.list_tools()}
     assert enabled_names == analytics_tools | meta_ads | ads_core | google_ads
     tools = {t.name: t for t in enabled._tool_manager.list_tools()}
-    for n in meta_ads | ads_core:
+    for n in meta_ads | ads_core | google_ads:
         t = tools[n]
         assert t.annotations is not None and t.annotations.readOnlyHint is not None, n
-        assert "access_token" not in t.parameters.get("properties", {}), n
+        assert not {"access_token", "google_config"} & set(t.parameters.get("properties", {})), n
     assert tools["ads_meta_get_campaigns"].annotations.readOnlyHint is True
     assert tools["ads_meta_create_campaign"].annotations.readOnlyHint is False
     assert "adset_budgets" not in tools["ads_meta_update_campaign"].parameters["properties"]
