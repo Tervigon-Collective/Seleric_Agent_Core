@@ -122,6 +122,76 @@ CREATE TABLE IF NOT EXISTS value_index_snapshots (
     built_at REAL NOT NULL,
     payload_json TEXT NOT NULL
 );
+-- Ads v2 (D-239, ads/store.py): per-agent API keys (hashed), OAuth client roles,
+-- versioned policy documents (DB is truth), the action / approval queue,
+-- Seleric-created entities and switches (kill, dry_run, freeze:<platform>:<brand>).
+CREATE TABLE IF NOT EXISTS ads_api_keys (
+    key_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    key_hash TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL,
+    scopes TEXT NOT NULL,
+    email TEXT,
+    created_at TEXT NOT NULL,
+    revoked_at TEXT
+);
+CREATE TABLE IF NOT EXISTS ads_oauth_roles (
+    client TEXT PRIMARY KEY,
+    role TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ads_policy_versions (
+    version INTEGER PRIMARY KEY AUTOINCREMENT,
+    doc_json TEXT NOT NULL,
+    author TEXT NOT NULL,
+    note TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ads_actions (
+    action_id TEXT PRIMARY KEY,
+    tool TEXT NOT NULL,
+    platform TEXT NOT NULL,
+    op TEXT NOT NULL,
+    brand_id TEXT,
+    account_id TEXT,
+    entity_id TEXT,
+    parent_id TEXT,
+    kwargs_json TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    verdict_json TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+        ('refused','pending','approved','rejected','executing','executed','failed','expired')),
+    requester TEXT NOT NULL,
+    requester_role TEXT NOT NULL,
+    approver TEXT,
+    token_hash TEXT,
+    result_json TEXT,
+    error TEXT,
+    budget_increase_minor INTEGER,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    decided_at TEXT,
+    executed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ads_actions_status ON ads_actions(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_ads_actions_requester ON ads_actions(requester, created_at);
+CREATE TABLE IF NOT EXISTS ads_owned_entities (
+    entity_id TEXT PRIMARY KEY,
+    platform TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    brand_id TEXT,
+    account_id TEXT,
+    parent_id TEXT,
+    action_id TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ads_switches (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -146,6 +216,10 @@ class Database:
     def execute(self, sql: str, params: tuple = ()) -> None:
         with self._lock, self._conn:
             self._conn.execute(sql, params)
+
+    def execute_rowcount(self, sql: str, params: tuple = ()) -> int:
+        with self._lock, self._conn:
+            return self._conn.execute(sql, params).rowcount
 
     def fetchone(self, sql: str, params: tuple = ()) -> sqlite3.Row | None:
         with self._lock:

@@ -1,0 +1,49 @@
+# Ads v2 seed policy (D-239). Loaded into the DB on first boot; the DB copy is
+# the truth afterwards (edit via ads_policy_* tools or /ads/admin, export back
+# here for a PR). Effective rules = defaults.rules <- brands.<id>.rules
+# <- defaults.roles.<role> <- brands.<id>.roles.<role> (deep merge, later wins).
+# Money is in the ad account's currency minor units (INR paise).
+version: 1
+defaults:
+  rules:
+    writes_enabled: false
+    platforms: [meta, google]
+    targets: created_only          # created_only | all
+    create_statuses: [PAUSED]      # status a create may carry
+    forbidden_statuses: [DELETED]  # status values no write may set
+    ops_forbidden: [delete]        # create, update, set_status, delete, duplicate, upload
+    objectives_allowed: []         # empty = any
+    optimization_goals_allowed: []
+    budget:
+      daily_max_minor: 0           # 0 = every budget refused
+      lifetime_multiple: 30        # lifetime cap = daily_max_minor x this
+      max_raise_pct: 10
+      max_daily_increase_minor: 0  # 0 = no per-account daily limit
+      cooldown_minutes: 60         # between budget changes on one entity
+    bid_max_minor: 0               # 0 = no bid cap
+    rate:
+      writes_per_hour_per_caller: 30
+    quiet_hours: null              # {start: "23:00", end: "07:00", tz: Asia/Kolkata}
+    content:
+      name_prefix: ""
+      landing_domains: []          # empty = any; else host must equal or be a subdomain
+      required_utm: []
+    approval:
+      default: human               # auto | token | human, for writes
+      ops: {}                      # per-op override, e.g. {set_status: token}
+    approvers: []
+  roles:
+    viewer: {writes_enabled: false}
+    operator: {}
+    admin: {}
+brands:
+  "20":
+    rules:
+      writes_enabled: true
+      budget:
+        daily_max_minor: 100000    # INR 1,000/day (D-238)
+      content:
+        name_prefix: "SEL-"
+        landing_domains: [tiltingheads.com]
+        required_utm: [utm_source, utm_medium, utm_campaign]
+      approvers: [parveen@tervigon.com]
