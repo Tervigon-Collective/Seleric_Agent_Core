@@ -78,7 +78,8 @@ def _meta_read(mcp, ads, name: str, fn) -> None:
 def _meta_write(mcp, ads, spec) -> None:
     key = spec.tool.removeprefix("ads_meta_")
     fn = VENDOR_TOOLS.get(key) or spec.run
-    sig = meta_tools.vendored_signature(key, fn)
+    # The gateway returns an action dict, not the vendored string.
+    sig = meta_tools.vendored_signature(key, fn).replace(return_annotation=dict)
 
     async def tool(**kw):
         return await ads.gateway.write(spec, ads.caller(), kw)
@@ -137,7 +138,8 @@ def register_ads_tools(mcp, ads, settings) -> None:
     for spec in gw.specs.values():
         if spec.platform == "google":
             sig = inspect.signature(spec.run)
-            sig = sig.replace(parameters=[p for p in sig.parameters.values() if p.name != "google_config"])
+            sig = sig.replace(parameters=[p for p in sig.parameters.values() if p.name != "google_config"],
+                              return_annotation=dict)
 
             async def gwrite(_spec=spec, **kw):
                 return await gw.write(_spec, ads.caller(), kw)

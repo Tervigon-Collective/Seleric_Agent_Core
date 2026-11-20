@@ -186,3 +186,19 @@ async def test_vendored_writes_cannot_reach_graph_without_a_permit(monkeypatch):
             pass
         assert graph.writes() == [], (name, graph.writes())
         assert not [c for c in graph.calls if str(c[2].get("method", "GET")).upper() != "GET"], name
+
+
+async def test_tool_results_survive_fastmcp_output_conversion(env, settings, db, audit):
+    """The wire path (FastMCP.call_tool converts and validates results) must accept
+    every result shape: write dict, read string, Google dict."""
+    from mcp.server.fastmcp import FastMCP as F
+
+    call, graph, ads = env
+    mcp = F("wire")
+    register_ads_tools(mcp, ads, dataclasses.replace(settings, ads_tools_enabled=True, write_enabled=True))
+    out = await mcp.call_tool("ads_meta_create_campaign", {**CAMPAIGN, "name": "bad"})
+    assert "refused" in out[0][0].text if isinstance(out, tuple) else "refused" in out[0].text
+    out = await mcp.call_tool("ads_meta_get_campaigns", {"account_id": ACCOUNT})
+    assert out
+    out = await mcp.call_tool("ads_actions_list", {})
+    assert out is not None

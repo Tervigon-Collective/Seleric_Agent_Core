@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "seleric-ads",
+  "version": "1.0.0",
+  "description": "Seleric ads tools: read and manage Meta and Google Ads for Seleric brands, governed by Seleric's ads policy and approvals.",
+  "author": { "name": "Tervigon" },
+  "keywords": ["meta-ads", "google-ads", "seleric", "advertising"]
+}
