@@ -1,0 +1,19 @@
+Vendored work: Meta Ads MCP Server (c) 2025 ARTELL SOLUÇÕES TECNOLÓGICAS LTDA
+Source: https://github.com/pipeboard-co/meta-ads-mcp, commit 63d0e5e (2026-11-20)
+License: Business Source License 1.1 (LICENSE in this directory). Change Date
+2029-01-01, Change License Apache 2.0. Production use under the Additional Use
+Grant, accepted by the Seleric owner on 2026-11-20 (decision D-239).
+
+Modifications by Seleric (Tervigon), 2026-11-20:
+- Copied modules: api, utils, accounts, campaigns, adsets, ads, insights,
+  targeting, budget_schedules, ads_library. Not copied: auth, authentication,
+  callback_server, http_auth_integration, server (replaced by a collector shim),
+  duplication and reports (they call Pipeboard's hosted service; rebuilt by
+  Seleric on the Graph API), __init__/__main__.
+- api.py: Graph version from META_GRAPH_API_VERSION (default v24.0); every
+  request passes Seleric's write guard (seleric_mcp.ads.guard) before it is
+  sent; pipeboard's auth manager / login flow removed; meta_api_tool requires
+  an injected access_token (from core.brand_envs).
+- utils.py: media fetches also restricted to the ADS_MEDIA_HOSTS allow list.
+- ads.py: pipeboard.co upload suggestions removed from error messages.
+- Imports rewritten to the seleric_mcp.ads.meta.vendor package.

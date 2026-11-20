@@ -18,6 +18,7 @@ dependencies = [
     "psycopg2-binary>=2.9",
     "google-ads>=25.0",
     "sqlglot>=25",
+    "pillow>=10.0.0",
 ]
 
 [project.scripts]
