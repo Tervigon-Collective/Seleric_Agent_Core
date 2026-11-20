@@ -148,3 +148,41 @@ async def test_policy_set_validates_and_versions(env):
     assert v == {"status": "ok", "version": 2}
     assert (await call("ads_policy_get", brand_id="20"))["effective"]["budget"]["max_raise_pct"] == 5
     assert (await call("ads_policy_rollback", APPROVER, version=1))["version"] == 3
+
+
+async def test_vendored_writes_cannot_reach_graph_without_a_permit(monkeypatch):
+    """Every vendored write function, called directly (no gateway, no permit),
+    must send zero mutating requests; a GET with ?method=POST counts as a write."""
+    import inspect
+
+    from seleric_mcp.ads.guard import WriteBlocked, check
+    from seleric_mcp.ads.meta import tools as meta_tools
+    from seleric_mcp.ads.meta.vendor import TOOLS
+
+    with pytest.raises(WriteBlocked):
+        check("GET", "https://graph.facebook.com/v24.0/123", {"method": "post"})
+
+    graph = Graph()
+    real = httpx.AsyncClient
+    monkeypatch.setattr(meta_api.httpx, "AsyncClient",
+                        lambda *a, **k: real(transport=httpx.MockTransport(graph.handler)))
+    samples = {"account_id": ACCOUNT, "campaign_id": "1", "adset_id": "2", "ad_id": "3", "creative_id": "4",
+               "name": "SEL-x", "objective": "OUTCOME_TRAFFIC", "status": "PAUSED", "image_url":
+               "https://cdn.shopify.com/a.jpg", "image_hash": "h", "page_id": "5", "budget_value": 1,
+               "budget_value_type": "ABSOLUTE", "time_start": 1, "time_end": 2, "creative": {"creative_id": "4"},
+               "targeting": {"geo_locations": {"countries": ["IN"]}}, "optimization_goal": "LINK_CLICKS",
+               "billing_event": "IMPRESSIONS", "daily_budget": 100, "link_url": "https://tiltingheads.com/",
+               "message": "m", "headline": "h", "special_ad_categories": [],
+               "object_type": "campaign", "object_id": "1",
+               "file": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+    OPTIONAL_USED = {"name", "status", "image_hash", "file", "page_id", "link_url", "message"}
+    fns = {n: TOOLS[n] for n in meta_tools.WRITES} | {"duplicate": meta_tools.duplicate}
+    for name, fn in fns.items():
+        kw = {p: samples[p] for p, v in inspect.signature(fn).parameters.items()
+              if p in samples and (v.default is inspect.Parameter.empty or p in OPTIONAL_USED)}
+        try:
+            await fn(**kw, access_token="TOK")
+        except WriteBlocked:
+            pass
+        assert graph.writes() == [], (name, graph.writes())
+        assert not [c for c in graph.calls if str(c[2].get("method", "GET")).upper() != "GET"], name

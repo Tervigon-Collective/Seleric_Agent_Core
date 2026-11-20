@@ -39,7 +39,8 @@ def permit(action_id: str, dry_run: bool = False):
 def check(method: str, url: str, params: dict | None = None) -> dict | None:
     """Call before sending. Returns None to send for real, or a stub response
     dict for dry-run. Raises WriteBlocked for a write without a permit."""
-    if method.upper() == "GET":
+    override = str((params or {}).get("method") or "GET").upper()  # Graph honours ?method=POST on a GET
+    if method.upper() == "GET" and override == "GET":
         return None
     p = _permit.get()
     if p is None:
