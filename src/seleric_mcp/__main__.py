@@ -92,6 +92,10 @@ def create_http_app():
             public_base=settings.mcp_public_base_url,
             resource=f"{settings.mcp_public_base_url.rstrip('/')}/mcp",
         )
+    if settings.ads_tools_enabled:
+        from .ads.admin_page import mount_ads_admin
+
+        mount_ads_admin(app, mcp._seleric_ctx.ads)  # type: ignore[attr-defined]
     ads_store = mcp._seleric_ctx.ads.store  # type: ignore[attr-defined]
     return BearerTokenMiddleware(app, settings.mcp_service_token, settings=settings,
                                  key_lookup=ads_store.lookup_key, oauth_role=ads_store.oauth_role)

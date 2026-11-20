@@ -41,6 +41,7 @@ _ROLE_SCOPES = {
 _PUBLIC_PREFIXES = (
     "/.well-known/",
     "/oauth/",
+    "/ads/admin",  # own sign-in (personal admin key cookie), see ads/admin_page.py
 )
 
 
