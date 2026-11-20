@@ -13,7 +13,7 @@ Interview 2026-11-20 (owner). Every answer below is the owner's pick unless mark
 | 4 | Brands | Reads for every brand with an active account in `core.brand_envs`; writes only where that brand's policy allows. |
 | 5 | Google | Rebuild in this project (no pipeboard source): reads + GAQL, campaign/budget writes, ad group/ad/keyword writes, assets + targeting (incl. PMax asset groups). |
 | 6 | Meta features | All pipeboard groups: core CRUD, targeting research, Ads Library + page search, duplication + reports (pipeboard sends these to its paid hosted service → rebuilt on Graph `/copies` and our own insights-based report). Pipeboard login/auth tools dropped (creds come from brand_envs). |
-| 7 | Delete/archive | Ordinary actions; each brand's policy allows or forbids them (seed: forbidden, per D-238). |
+| 7 | Delete/archive | Ordinary actions; each brand's policy allows or forbids them (seed: see row 27). |
 | 8 | Graph version | v24.0 (config-overridable). v21.0 is removed by Meta 2027-01-21. |
 | 9 | Separation | Same `/mcp` endpoint; tools `ads_meta_*`, `ads_google_*`, `ads_policy_*`, `ads_approvals_*`; own scopes `ads:read`, `ads:write`, `ads:admin`; own flag `SELERIC_MCP_ADS_V2=true`. |
 | 10 | Callers | Seleric_Agent, Claude Code/Desktop, other in-house agents, ChatGPT/third-party OAuth clients, **Rakazo**. |
@@ -33,6 +33,19 @@ Interview 2026-11-20 (owner). Every answer below is the owner's pick unless mark
 | 24 | Base | origin/main + live diff reconciled. Checked 2026-11-20: the only live-only code is Meta ads code (deleted here) incl. a teammate's edit letting PAUSED creates skip approval; catalogue untracked files equal main. → base origin/main. |
 | 25 | Cut-over | Hard cut in one image; Seleric_Agent contract test/prompts updated on a branch; rollback image kept; deploy only when owner says. |
 | 26 | Done | Tests green on branch; run on a local port with real brand_envs creds; one real PAUSED `SEL-TEST-` campaign on brand 20 (act_1685189008684458) with owner OK right before the write; archived after; no prod deploy. Warn team first (2026-11-18 test was removed by a teammate mid-test). |
+
+### My defaults (review 2026-11-20; owner may change)
+
+| # | Topic | Default |
+|---|-------|---------|
+| 27 | Archive seed | Seed forbids **DELETED/DELETE** only; **ARCHIVED** allowed with human approval (D-238 banned DELETED only; the done-test archives its campaign). |
+| 28 | No caller tokens | Vendored tools' `access_token` parameter is stripped from every exposed schema; a call that supplies it is refused. Token always comes from brand_envs. |
+| 29 | Server-derived brand | For id-only writes, GET the entity's `account_id` first → brand_envs → brand → policy. Caller-supplied brand/account never picks the policy. |
+| 30 | Email links | GET shows a confirm page after OAuth login; only POST approves; approver email must be in the brand's list. (Link scanners must not approve.) |
+| 31 | Exactly once | Execute moves the action `approved→executing` with an atomic conditional UPDATE; policy, kill switch and freeze re-checked at execution on fresh live state; pending actions expire after 24 h. |
+| 32 | OAuth role | OAuth callers default to `viewer` (no writes) until an admin maps their email to a role. First admin key minted by CLI inside the container, not via MCP. |
+| 33 | Versions | Meta version from config (v24.0) overrides brand_envs `extra_data.api_version`. Google Ads API **v25** (installed google-ads 31.2.0 supports v21–v25; v21 sunset ~Aug 2026, v22 ~Oct 2026). |
+| 34 | Phase order | Live Meta create test right after Phases 1–3 (before Google/admin page/Rakazo). Owner approves it themselves via the admin tool, not my key. |
 
 ## Design
 
@@ -58,11 +71,11 @@ MCP request ─► auth middleware ─► caller {id, kind, role, scopes}
 
 ## Phases (TDD: red test first each step, Graph/Google mocked at HTTP)
 1. Foundation: caller identity + API keys, policy engine + seed YAML, actions/approvals, audit, switches, dry-run, write guard.
-2. Meta: vendor pipeboard, strip auth/hosted pieces, adapt to injected creds, register as `ads_meta_*` with descriptors; duplication on `/copies`; report tool.
+2. Meta: vendor pipeboard (+ its tests, NOTICE listing our changes), strip auth/hosted pieces and every outbound HTTP path except the guarded `make_api_request`, register an explicit tool set as `ads_meta_*` with descriptors regardless of pipeboard env flags; duplication on `/copies`; report tool.
 3. Remove old Meta/Google code + `confirm_action`; Seleric_Agent contract test branch.
-4. Google rebuild (REST via google-ads 31.2 lib already installed).
-5. Admin page `/ads/admin` + email approve links.
-6. Rakazo plugin + skill; connect check.
-7. Local-port live run with real creds, PAUSED test campaign (owner OK), archive.
+4. **Live run** on a local port with real creds: PAUSED `SEL-TEST-` campaign on brand 20 (owner approves), then archive.
+5. Google rebuild (google-ads 31.2.0, API v25).
+6. Admin page `/ads/admin` + email approve links.
+7. Rakazo plugin + skill; connect check.
 
 Baseline before change: 8 failed / 446 passed (live Cube 403 ×4, dependency json, inventory gate, 2 hourly routing).
