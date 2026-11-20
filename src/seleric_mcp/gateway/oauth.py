@@ -373,7 +373,7 @@ def mount_oauth_routes(app: Any, settings: Any) -> OAuthStore:
         if resource != entry.resource and resource != resource_url(settings):
             return JSONResponse({"error": "invalid_target"}, status_code=400)
 
-        access = mint_access_token(settings, scope=entry.scope or SCOPE)
+        access = mint_access_token(settings, sub=client_id, scope=entry.scope or SCOPE)
         return JSONResponse(
             {
                 "access_token": access,

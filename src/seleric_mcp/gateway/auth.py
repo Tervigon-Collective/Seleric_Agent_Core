@@ -27,6 +27,15 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from .oauth import public_base, verify_access_token
 
 _STATE_KEY = "seleric_scopes"
+_CALLER_KEY = "seleric_caller"
+# Ads v2 (D-239): ads scopes come only from a per-agent key (ads_api_keys) or an
+# admin-mapped OAuth client; the shared service token keeps ads:read only.
+ADS_WRITE_SCOPES = frozenset({"ads:write", "ads:admin"})
+_ROLE_SCOPES = {
+    "viewer": frozenset({"ads:read"}),
+    "operator": frozenset({"ads:read", "ads:write"}),
+    "admin": frozenset({"ads:read", "ads:write", "ads:admin"}),
+}
 
 # Paths that must stay open for OAuth discovery + the authorization-code flow.
 _PUBLIC_PREFIXES = (
@@ -36,10 +45,13 @@ _PUBLIC_PREFIXES = (
 
 
 class BearerTokenMiddleware:
-    def __init__(self, app: ASGIApp, token: str, settings: Any | None = None):
+    def __init__(self, app: ASGIApp, token: str, settings: Any | None = None,
+                 key_lookup: Any = None, oauth_role: Any = None):
         self.app = app
         self.token = token or ""
         self.settings = settings
+        self.key_lookup = key_lookup  # secret -> ads_api_keys row | None
+        self.oauth_role = oauth_role  # oauth client -> role | None
 
     def _www_authenticate(self) -> str:
         base = public_base(self.settings) if self.settings is not None else ""
@@ -50,12 +62,30 @@ class BearerTokenMiddleware:
 
     def _scopes_for(self, supplied: str) -> frozenset[str] | None:
         """Granted scopes for a bearer, or None when it is not authorized."""
-        granted = frozenset(getattr(self.settings, "caller_scopes", frozenset()))
+        found = self._caller_for(supplied)
+        return None if found is None else found[0]
+
+    def _caller_for(self, supplied: str) -> tuple[frozenset[str], dict] | None:
+        """(scopes, caller) for a bearer, or None when it is not authorized."""
+        granted = frozenset(getattr(self.settings, "caller_scopes", frozenset())) - ADS_WRITE_SCOPES
+        if self.key_lookup is not None:
+            row = self.key_lookup(supplied)
+            if row is not None:
+                key_scopes = frozenset(x for x in row["scopes"].split(",") if x)
+                # A per-agent key carries its own ads scopes, plus the server's read scopes.
+                scopes = frozenset(s for s in granted if ":write" not in s) | key_scopes
+                return scopes, {"id": row["name"], "kind": "api_key", "role": row["role"],
+                                "email": row.get("email")}
         if self.token and hmac.compare_digest(supplied, self.token):
-            return granted
+            return granted, {"id": "service", "kind": "service", "role": "viewer", "email": None}
         if self.settings is not None and getattr(self.settings, "mcp_oauth_enabled", False):
-            if verify_access_token(self.settings, supplied) is not None:
-                return frozenset(s for s in granted if ":write" not in s)
+            claims = verify_access_token(self.settings, supplied)
+            if claims is not None:
+                client = str(claims.get("sub") or "mcp-oauth")
+                role = (self.oauth_role(client) if self.oauth_role else None) or "viewer"
+                base = frozenset(s for s in granted if ":write" not in s)
+                return base | _ROLE_SCOPES.get(role, frozenset()), {
+                    "id": f"oauth:{client}", "kind": "oauth", "role": role, "email": None}
         return None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -72,8 +102,8 @@ class BearerTokenMiddleware:
         # Also accept raw token without scheme for legacy callers that only send the secret.
         if not supplied and auth and not auth.lower().startswith("bearer "):
             supplied = auth.strip()
-        scopes = self._scopes_for(supplied) if supplied else None
-        if scopes is None:
+        found = self._caller_for(supplied) if supplied else None
+        if found is None:
             response = JSONResponse(
                 {"error": "unauthorized"},
                 status_code=401,
@@ -81,7 +111,8 @@ class BearerTokenMiddleware:
             )
             await response(scope, receive, send)
             return
-        scope.setdefault("state", {})[_STATE_KEY] = scopes
+        state = scope.setdefault("state", {})
+        state[_STATE_KEY], state[_CALLER_KEY] = found
         await self.app(scope, receive, send)
 
 
@@ -103,3 +134,26 @@ def request_scopes(settings: Any) -> frozenset[str]:
     if scopes is None:
         return frozenset(s for s in configured if ":write" not in s)
     return frozenset(scopes)
+
+
+def request_caller(settings: Any) -> dict:
+    """Caller for the current tool call: {id, kind, role, email, scopes}. No HTTP
+    request (stdio, in-process) -> 'local' with the configured role
+    (ADS_LOCAL_ROLE, default viewer). A request that bypassed the middleware ->
+    anonymous viewer (fail closed)."""
+    from mcp.server.lowlevel.server import request_ctx
+
+    scopes = request_scopes(settings)
+    try:
+        request = request_ctx.get().request
+    except LookupError:
+        request = None
+    if request is None:
+        role = getattr(settings, "ads_local_role", "viewer")
+        return {"id": "local", "kind": "local", "role": role, "email": None,
+                "scopes": (scopes - ADS_WRITE_SCOPES) | _ROLE_SCOPES.get(role, frozenset())}
+    caller = (getattr(request, "scope", {}).get("state") or {}).get(_CALLER_KEY)
+    if caller is None:
+        return {"id": "anonymous", "kind": "none", "role": "viewer", "email": None,
+                "scopes": frozenset(s for s in scopes if ":write" not in s and s != "ads:admin")}
+    return {**caller, "scopes": scopes}

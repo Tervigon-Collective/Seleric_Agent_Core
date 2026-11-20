@@ -1,0 +1,67 @@
+"""Caller identity (D-239): per-agent keys carry ads scopes; the shared service
+token and unmapped OAuth clients are ads read-only."""
+
+from types import SimpleNamespace
+
+from starlette.applications import Starlette
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+from starlette.testclient import TestClient
+
+from seleric_mcp.ads.store import AdsStore
+from seleric_mcp.gateway.auth import BearerTokenMiddleware
+from seleric_mcp.gateway.oauth import mint_access_token
+from seleric_mcp.storage.db import Database
+
+
+async def echo(request):
+    s = request.scope["state"]
+    return JSONResponse({"scopes": sorted(s["seleric_scopes"]), "caller": s["seleric_caller"]})
+
+
+def make(tmp_path):
+    store = AdsStore(Database(tmp_path / "t.db"))
+    settings = SimpleNamespace(
+        caller_scopes=frozenset({"metrics:read", "ads:read", "ads:write", "ads:admin"}),
+        mcp_oauth_enabled=True, mcp_public_base_url="https://mcp.test",
+        mcp_oauth_signing_key="k" * 32)
+    app = Starlette(routes=[Route("/mcp", echo, methods=["GET"])])
+    mw = BearerTokenMiddleware(app, "service-secret", settings=settings,
+                               key_lookup=store.lookup_key, oauth_role=store.oauth_role)
+    return TestClient(mw), store, settings
+
+
+def get(client, bearer):
+    return client.get("/mcp", headers={"Authorization": f"Bearer {bearer}"})
+
+
+def test_service_token_is_ads_read_only(tmp_path):
+    client, *_ = make(tmp_path)
+    body = get(client, "service-secret").json()
+    assert body["caller"]["id"] == "service" and "ads:write" not in body["scopes"]
+    assert "ads:read" in body["scopes"] and "metrics:read" in body["scopes"]
+
+
+def test_agent_key(tmp_path):
+    client, store, _ = make(tmp_path)
+    secret = store.mint_key("rakazo", "operator", ["ads:read", "ads:write"])
+    body = get(client, secret).json()
+    assert body["caller"] == {"id": "rakazo", "kind": "api_key", "role": "operator", "email": None}
+    assert "ads:write" in body["scopes"] and "ads:admin" not in body["scopes"]
+    store.revoke_key("rakazo")
+    assert get(client, secret).status_code == 401
+
+
+def test_oauth_viewer_until_mapped(tmp_path):
+    client, store, settings = make(tmp_path)
+    tok = mint_access_token(settings, sub="client-abc")
+    body = get(client, tok).json()
+    assert body["caller"]["id"] == "oauth:client-abc" and body["caller"]["role"] == "viewer"
+    assert "ads:write" not in body["scopes"]
+    store.set_oauth_role("client-abc", "operator")
+    assert "ads:write" in get(client, tok).json()["scopes"]
+
+
+def test_unknown_bearer_401(tmp_path):
+    client, *_ = make(tmp_path)
+    assert get(client, "nope").status_code == 401
