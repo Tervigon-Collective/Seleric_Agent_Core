@@ -84,3 +84,31 @@ def test_cli_mint_list_revoke(tmp_path, monkeypatch, capsys):
     assert row["role"] == "admin" and "ads:admin" in row["scopes"] and row["email"] == "p@x.com"
     assert cli.main(["revoke", "--name", "p"]) == 0
     assert AdsStore(Database(s.db_path)).lookup_key(secret) is None
+
+
+def test_cli_decide_runs_gateway_checks(tmp_path, monkeypatch, capsys):
+    import dataclasses
+
+    from seleric_mcp.ads import cli
+    from seleric_mcp.ads.store import AdsStore
+    from seleric_mcp.config import load_settings
+    from seleric_mcp.storage.db import Database
+
+    s = dataclasses.replace(load_settings(), db_path=tmp_path / "d.db")
+    monkeypatch.setattr(cli, "load_settings", lambda: s)
+    cli.main(["mint", "--name", "boss", "--role", "admin", "--email", "x@y.com"])
+    cli.main(["mint", "--name", "agent", "--role", "operator"])
+    capsys.readouterr()
+    store = AdsStore(Database(s.db_path))
+    aid = store.create_action(tool="ads_meta_create_campaign", platform="meta", op="create",
+                        brand_id="20", account_id="act_1", entity_id=None, requester="agent",
+                        requester_role="operator", payload={}, verdict={"approvers": ["p@tervigon.com"]},
+                        mode="human", status="pending", kwargs={})
+    import pytest
+
+    with pytest.raises(PermissionError):  # an operator key cannot approve
+        cli.main(["decide", aid, "--as", "agent", "--approve"])
+    assert cli.main(["decide", aid, "--as", "boss", "--approve"]) == 1  # not a named approver
+    assert "approver" in capsys.readouterr().out
+    assert store.get_action(aid)["status"] == "pending"
+    assert cli.main(["decide", aid, "--as", "boss", "--reject"]) == 1  # reject is also approver-only
