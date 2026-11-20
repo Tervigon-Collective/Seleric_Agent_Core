@@ -173,10 +173,11 @@ async def test_vendored_writes_cannot_reach_graph_without_a_permit(monkeypatch):
                "targeting": {"geo_locations": {"countries": ["IN"]}}, "optimization_goal": "LINK_CLICKS",
                "billing_event": "IMPRESSIONS", "daily_budget": 100, "link_url": "https://tiltingheads.com/",
                "message": "m", "headline": "h", "special_ad_categories": [],
-               "object_type": "campaign", "object_id": "1",
+               "object_type": "campaign", "object_id": "1", "video_url": "https://cdn.shopify.com/v.mp4",
                "file": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
     OPTIONAL_USED = {"name", "status", "image_hash", "file", "page_id", "link_url", "message"}
-    fns = {n: TOOLS[n] for n in meta_tools.WRITES} | {"duplicate": meta_tools.duplicate}
+    fns = {n: TOOLS[n] for n in meta_tools.WRITES} | {"duplicate": meta_tools.duplicate,
+                                                        "upload_ad_video": meta_tools.upload_ad_video}
     for name, fn in fns.items():
         kw = {p: samples[p] for p, v in inspect.signature(fn).parameters.items()
               if p in samples and (v.default is inspect.Parameter.empty or p in OPTIONAL_USED)}

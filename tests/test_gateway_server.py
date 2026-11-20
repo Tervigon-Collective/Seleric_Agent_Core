@@ -130,12 +130,12 @@ async def test_all_registered_tools_are_the_expected_set(built_server):
         "get_ads", "get_adset_details", "get_adsets", "get_campaign_details", "get_campaigns",
         "get_creative_details", "get_image_by_hash", "get_insights", "get_interest_suggestions",
         "search_ads_archive", "search_behaviors", "search_demographics", "search_geo_locations",
-        "search_interests", "search_pages_by_name", "report",
+        "search_interests", "search_pages_by_name", "report", "get_ad_previews",
     }
     meta_writes = {
         "create_campaign", "update_campaign", "create_adset", "update_adset", "create_ad",
         "update_ad", "create_ad_creative", "update_ad_creative", "upload_ad_image",
-        "create_budget_schedule", "duplicate",
+        "create_budget_schedule", "duplicate", "upload_ad_video",
     }
     meta_ads = {f"ads_meta_{n}" for n in meta_reads | meta_writes}
     ads_core = {

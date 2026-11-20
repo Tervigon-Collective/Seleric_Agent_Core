@@ -188,6 +188,10 @@ def write_specs() -> dict[str, WriteSpec]:
             normalize=normalize(op, defaults), target=target,
             created_id=_created_id if created else (lambda r: None), created_type=created,
             op_for=_op_for(op, id_key))
+    specs["upload_ad_video"] = WriteSpec(
+        tool="ads_meta_upload_ad_video", platform="meta", op="upload", entity_type="video", run=upload_ad_video,
+        normalize=lambda k: {"name": k["name"]} if k.get("name") else {},
+        target=lambda k: (k.get("account_id"), None, None))
     specs["duplicate"] = WriteSpec(
         tool="ads_meta_duplicate", platform="meta", op="duplicate", entity_type="object", run=duplicate,
         target=lambda k: (None, k.get("object_id"), None), created_id=_created_id, created_type="copy")
@@ -225,4 +229,26 @@ async def report(account_id: str, date_preset: str = "last_7d", level: str = "ca
                        "rows_total": len(data), "source": "Meta Graph Insights (live)"})
 
 
-READ_EXTRAS = {"report": report}
+async def get_ad_previews(creative_id: str, ad_format: str = "MOBILE_FEED_STANDARD",
+                          access_token: str | None = None) -> str:
+    """Rendered preview (iframe HTML) of an ad creative in a placement, e.g.
+    MOBILE_FEED_STANDARD, DESKTOP_FEED_STANDARD, INSTAGRAM_STANDARD, INSTAGRAM_STORY."""
+    r = await make_api_request(f"{creative_id}/previews", access_token, {"ad_format": ad_format})
+    return json.dumps(r)
+
+
+async def upload_ad_video(account_id: str, video_url: str, name: str | None = None,
+                          access_token: str | None = None) -> str:
+    """Upload a video to the ad account's library from a public URL on an
+    allow-listed media host (ADS_MEDIA_HOSTS). Returns the video id for creatives."""
+    from .vendor.utils import validate_public_url
+
+    validate_public_url(video_url)
+    params = {"file_url": video_url}
+    if name:
+        params["name"] = name
+    r = await make_api_request(f"{account_id}/advideos", access_token, params, method="POST")
+    return json.dumps(r)
+
+
+READ_EXTRAS = {"report": report, "get_ad_previews": get_ad_previews}
