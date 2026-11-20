@@ -112,3 +112,22 @@ def test_cli_decide_runs_gateway_checks(tmp_path, monkeypatch, capsys):
     assert "approver" in capsys.readouterr().out
     assert store.get_action(aid)["status"] == "pending"
     assert cli.main(["decide", aid, "--as", "boss", "--reject"]) == 1  # reject is also approver-only
+
+
+def test_d238_owned_entities_carry_over(tmp_path):
+    import sqlite3
+
+    from seleric_mcp.storage.db import Database
+
+    path = tmp_path / "old.db"
+    c = sqlite3.connect(path)
+    c.execute("""CREATE TABLE meta_owned_entities (entity_id TEXT PRIMARY KEY, entity_type TEXT, brand_id TEXT,
+                 account_id TEXT, parent_id TEXT, created_at TEXT)""")
+    c.execute("INSERT INTO meta_owned_entities VALUES ('111','campaign','20','act_1',NULL,'2026-11-18T00:00:00')")
+    c.commit(); c.close()
+    for _ in range(2):  # idempotent across restarts
+        db = Database(path)
+    rows = [dict(r) for r in db.fetchall("select * from ads_owned_entities")]
+    assert rows == [{"entity_id": "111", "platform": "meta", "entity_type": "campaign", "brand_id": "20",
+                     "account_id": "act_1", "parent_id": None, "action_id": "d238-import",
+                     "created_at": "2026-11-18T00:00:00"}]

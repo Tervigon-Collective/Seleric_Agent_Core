@@ -129,7 +129,7 @@ def mount_ads_admin(app: Any, ads: Any) -> None:
                        "<button name=decision value=approve>Approve and run now</button>"
                        "<button name=decision value=reject>Reject</button></form>")
         fields = ["status", "tool", "brand_id", "account_id", "entity_id", "parent_id", "requester", "requester_role",
-                  "approver", "created_at", "expires_at", "decided_at", "executed_at", "error"]
+                  "approver", "decision_note", "created_at", "expires_at", "decided_at", "executed_at", "error"]
         rows = "".join(f"<tr><th>{f}</th><td>{_e(a.get(f))}</td></tr>" for f in fields)
         return _page(f"Action {aid}", f"<table>{rows}</table><h2>Change</h2><pre>{_e(a.get('payload'))}</pre>"
                      f"<h2>Arguments</h2><pre>{_e(a.get('kwargs'))}</pre><h2>Policy verdict</h2><pre>{_e(a.get('verdict'))}</pre>"

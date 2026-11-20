@@ -96,8 +96,8 @@ def _op_for(op: str, id_key: str):
 
 def _created_id(result: Any) -> str | None:
     if isinstance(result, dict):
-        return result.get("id") or result.get("copied_campaign_id") or result.get("copied_adset_id") \
-            or result.get("copied_ad_id")
+        return result.get("id") or result.get("creative_id") or result.get("image_hash") \
+            or result.get("copied_campaign_id") or result.get("copied_adset_id") or result.get("copied_ad_id")
     return None
 
 
@@ -163,6 +163,12 @@ class MetaAdapter:
     @staticmethod
     def is_error(result: Any) -> str | None:
         result = _loads(result)
+        # The vendored wrapper can nest a Graph error as {"data": "<json string>"}.
+        while isinstance(result, dict) and set(result) == {"data"} and isinstance(result["data"], str):
+            inner = _loads(result["data"])
+            if inner is result["data"]:
+                break
+            result = inner
         if isinstance(result, dict) and result.get("error"):
             e = result["error"]
             return json.dumps(e)[:2000] if not isinstance(e, str) else e

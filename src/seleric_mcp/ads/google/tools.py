@@ -55,6 +55,10 @@ def _update(op_key: str, res: str, fields: dict) -> dict:
     fields = {k: v for k, v in fields.items() if v is not None}
     if not fields:
         raise ValueError("Nothing to update.")
+    if str(fields.get("status", "")).upper() == "REMOVED":  # Google only removes via a remove operation
+        if len(fields) > 1:
+            raise ValueError("status REMOVED cannot be combined with other changes.")
+        return {op_key: {"remove": res}}
     return {op_key: {"update": {"resource_name": res, **fields}, "update_mask": _mask(list(fields))}}
 
 
@@ -304,6 +308,8 @@ WRITES: dict[str, tuple] = {
 def _op_for(op: str, entity_key: str | None):
     def f(kw: dict) -> str:
         changed = {k for k, v in kw.items() if v is not None and k not in (entity_key, "customer_id")}
+        if op == "update" and str(kw.get("status") or "").upper() == "REMOVED":
+            return "delete"
         return "set_status" if op == "update" and changed == {"status"} else op
     return f
 

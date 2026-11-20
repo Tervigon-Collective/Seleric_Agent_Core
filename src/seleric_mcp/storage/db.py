@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS ads_actions (
     requester TEXT NOT NULL,
     requester_role TEXT NOT NULL,
     approver TEXT,
+    decision_note TEXT,
     token_hash TEXT,
     result_json TEXT,
     error TEXT,
@@ -152,6 +153,18 @@ class Database:
         self._conn.execute("PRAGMA foreign_keys=ON")
         with self._lock, self._conn:
             self._conn.executescript(_DDL)
+            cols = {r[1] for r in self._conn.execute("PRAGMA table_info(ads_actions)")}
+            if "decision_note" not in cols:  # ads_actions made before the column existed
+                self._conn.execute("ALTER TABLE ads_actions ADD COLUMN decision_note TEXT")
+            # D-239 cut-over: entities Seleric created through the old D-238 Meta tools
+            # stay manageable under `created_only` (idempotent; old table is left as is).
+            if self._conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta_owned_entities'").fetchone():
+                self._conn.execute(
+                    """INSERT OR IGNORE INTO ads_owned_entities
+                       (entity_id, platform, entity_type, brand_id, account_id, parent_id, action_id, created_at)
+                       SELECT entity_id, 'meta', entity_type, brand_id, account_id, parent_id, 'd238-import', created_at
+                       FROM meta_owned_entities""")
 
     def execute(self, sql: str, params: tuple = ()) -> None:
         with self._lock, self._conn:

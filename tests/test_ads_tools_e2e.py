@@ -303,3 +303,29 @@ async def test_leads_admin_only_and_bulk_per_entity(env):
                      updates=[{"campaign_id": "701", "status": "PAUSED"}, {"campaign_id": "702", "status": "PAUSED"}])
     assert [r["status"] for r in out["results"]] == ["pending", "refused"]
     assert (await call("ads_meta_bulk_update", object_type="creative", updates=[{}]))["status"] == "error"
+
+
+def test_nested_graph_error_is_an_error():
+    from seleric_mcp.ads.meta.tools import MetaAdapter
+
+    nested = json.dumps({"data": json.dumps({"error": {"message": "HTTP Error: 400", "code": 10}})})
+    assert "HTTP Error" in MetaAdapter.is_error(nested)
+    assert MetaAdapter.is_error(json.dumps({"data": "plain text"})) is None
+    assert MetaAdapter.is_error(json.dumps({"data": [{"id": "1"}]})) is None
+
+
+def test_created_ids_from_creative_and_image_results():
+    from seleric_mcp.ads.meta.tools import _created_id
+
+    assert _created_id({"success": True, "creative_id": "296", "details": {}}) == "296"
+    assert _created_id({"success": True, "image_hash": "2c22", "images": []}) == "2c22"
+    assert _created_id({"id": "1"}) == "1"
+
+
+async def test_decision_note_is_not_an_error(env):
+    call, graph, ads = env
+    r = await call("ads_meta_create_campaign", **CAMPAIGN)
+    done = await call("ads_approvals_decide", APPROVER, action_id=r["action_id"], approve=True, note="ok by owner")
+    assert done["status"] == "executed"
+    row = ads.store.get_action(r["action_id"])
+    assert row["error"] is None and row["decision_note"].endswith(": ok by owner")

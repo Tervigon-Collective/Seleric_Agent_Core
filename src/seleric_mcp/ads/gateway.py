@@ -231,7 +231,8 @@ class AdsGateway:
             return {"status": "error", "reason": "You are not a named approver for this brand."}
         to = "approved" if approve else "rejected"
         if not self.store.transition(action_id, "pending", to, approver=approver.email,
-                                     decided_at=self.now().isoformat(), error=note or None):
+                                     decided_at=self.now().isoformat(),
+                                     decision_note=f"key {approver.id}" + (f": {note}" if note else "")):
             return {"status": "error", "reason": f"Action is {self.store.get_action(action_id)['status']}."}
         self._audit(f"write.{to}", approver.email, action_id=action_id, note=note)
         return await self.execute(action_id) if approve else {"status": "rejected", "action_id": action_id}

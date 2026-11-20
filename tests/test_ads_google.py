@@ -191,3 +191,19 @@ async def test_reads_only_on_brand_accounts(env, fake):
 def test_google_tools_hide_credentials():
     for name, (fn, *_r) in gt.WRITES.items():
         assert "google_config" in inspect.signature(fn).parameters
+
+
+async def test_removed_is_a_remove_operation_and_a_delete(fake, env):
+    with guard.permit("t", dry_run=True) as p:
+        await gt.campaign_update(customer_id=C, campaign_resource=CAMP, status="REMOVED", google_config={})
+    ops = p.captured[0]["params"]["operations"]
+    assert ops == [{"campaign_operation": {"remove": CAMP}}]
+    sdk.build_operations(ops)  # valid v25
+    with pytest.raises(ValueError):
+        await gt.campaign_update(customer_id=C, campaign_resource=CAMP, status="REMOVED", name="x", google_config={})
+    spec = gt.write_specs()["campaign_update"]
+    assert spec.op_of({"customer_id": C, "campaign_resource": CAMP, "status": "REMOVED"}) == "delete"
+    call, _, ads = env
+    ads.store.add_owned(CAMP, "google", "campaign", "20", C, None, "seed")
+    r = await call("ads_google_campaign_update", customer_id=C, campaign_resource=CAMP, status="REMOVED")
+    assert r["status"] == "refused" and any("delete" in x for x in r["reasons"])
