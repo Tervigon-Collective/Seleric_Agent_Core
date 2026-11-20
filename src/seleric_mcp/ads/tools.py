@@ -46,7 +46,7 @@ def _register(mcp, name: str, fn, sig: inspect.Signature, doc: str, ann: ToolAnn
     mcp.tool(name=name, description=doc, annotations=ann)(fn)
 
 
-def _meta_read(mcp, ads, name: str, fn) -> None:
+def _meta_read(mcp, ads, name: str, fn, scope: str = READ) -> None:
     sig = meta_tools.vendored_signature(name, fn)
     needs_token = "access_token" in inspect.signature(fn).parameters
     has_brand = "brand_id" in sig.parameters
@@ -56,7 +56,7 @@ def _meta_read(mcp, ads, name: str, fn) -> None:
                                         default=None, annotation=Optional[str]))
 
     async def tool(**kw):
-        ads.gateway.require(ads.caller(), READ)
+        ads.gateway.require(ads.caller(), scope)
         if not needs_token:
             return await fn(**kw) if inspect.iscoroutinefunction(fn) else fn(**kw)
         token = await ads.meta.read_token(kw)
@@ -126,6 +126,34 @@ def register_ads_tools(mcp, ads, settings) -> None:
             _meta_write(mcp, ads, spec)
     for name, fn in meta_tools.READ_EXTRAS.items():
         _meta_read(mcp, ads, name, fn)
+    from .meta import extra as meta_extra
+
+    for name, fn in meta_extra.READS.items():
+        _meta_read(mcp, ads, name, fn, ADMIN if name in meta_extra.ADMIN_READS else READ)
+
+    @mcp.tool(annotations=CHANGE_ANN, description=(
+        "[Meta Ads] Update many campaigns / ad sets / ads in one call. object_type: campaign | adset | ad; "
+        "updates: list of the same arguments as ads_meta_update_<object_type> (each must include its id). "
+        "Each item becomes its own governed action (policy + approval per entity); results are in order."
+        + WRITE_NOTE))
+    async def ads_meta_bulk_update(object_type: str, updates: list[dict]) -> dict:
+        spec = gw.specs.get(f"ads_meta_update_{object_type}")
+        if spec is None or object_type not in ("campaign", "adset", "ad"):
+            return {"status": "error", "error": "object_type must be campaign, adset or ad"}
+        if not 1 <= len(updates) <= 50:
+            return {"status": "error", "error": "1 to 50 updates per call"}
+        c = ads.caller()
+        return {"results": [await gw.write(spec, c, dict(u)) for u in updates]}
+
+    @mcp.tool(annotations=CREATE_ANN, description=(
+        "[Meta Ads] Create many ads in one call: a list of ads_meta_create_ad arguments. "
+        "Each item becomes its own governed action; results are in order." + WRITE_NOTE))
+    async def ads_meta_bulk_create_ads(ads_list: list[dict]) -> dict:
+        if not 1 <= len(ads_list) <= 50:
+            return {"status": "error", "error": "1 to 50 ads per call"}
+        c = ads.caller()
+        spec = gw.specs["ads_meta_create_ad"]
+        return {"results": [await gw.write(spec, c, dict(a)) for a in ads_list]}
 
     # ---- Google Ads (v25) ----
     for name, fn in google_tools.read_tools(ads.google).items():

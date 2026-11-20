@@ -37,8 +37,19 @@ class Graph:
         if req.method == "POST" and path.endswith("/campaigns"):
             self.next_id += 1
             return httpx.Response(200, json={"id": str(self.next_id)})
-        if req.method == "POST":
-            return httpx.Response(200, json={"success": True})
+        if req.method in ("POST", "DELETE"):
+            self.next_id += 1
+            return httpx.Response(200, json={"id": str(self.next_id), "success": True})
+        if params.get("fields") == "business":
+            return httpx.Response(200, json={"business": {"id": "B2" if "OTHER" in path else "B1"}})
+        if path.endswith("/promote_pages"):
+            return httpx.Response(200, json={"data": [{"id": "PAGE1"}]})
+        if params.get("fields") == "access_token":
+            return httpx.Response(200, json={"access_token": "PAGETOK"})
+        if params.get("fields") == "product_catalog":
+            return httpx.Response(200, json={"product_catalog": {"id": "CAT1"}})
+        if path.endswith("/adspixels"):
+            return httpx.Response(200, json={"data": [{"id": "PX1"}]})
         if path == "me/adaccounts":
             return httpx.Response(200, json={"data": [{"id": ACCOUNT, "name": "TH"}, {"id": "act_999", "name": "x"}]})
         if params.get("fields") == "account_id":
@@ -174,10 +185,19 @@ async def test_vendored_writes_cannot_reach_graph_without_a_permit(monkeypatch):
                "billing_event": "IMPRESSIONS", "daily_budget": 100, "link_url": "https://tiltingheads.com/",
                "message": "m", "headline": "h", "special_ad_categories": [],
                "object_type": "campaign", "object_id": "1", "video_url": "https://cdn.shopify.com/v.mp4",
+               "subtype": "CUSTOM", "origin_audience_id": "AUD1", "audience_id": "AUD1", "schema": "EMAIL",
+               "values": ["a@b.c"], "pixel_id": "PX1", "rule": {"url": {"i_contains": "x"}},
+               "evaluation_spec": {}, "execution_spec": {}, "rule_id": "R1", "catalog_id": "CAT1",
+               "retailer_id": "S1", "title": "t", "price": "1.00", "currency": "INR", "url": "https://tiltingheads.com/",
+               "product_id": "P1", "questions": [{"type": "EMAIL"}], "privacy_policy_url": "https://tiltingheads.com/pp",
+               "follow_up_action_url": "https://tiltingheads.com/", "image_url": "https://cdn.shopify.com/a.png",
                "file": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
     OPTIONAL_USED = {"name", "status", "image_hash", "file", "page_id", "link_url", "message"}
+    from seleric_mcp.ads.meta import extra
+
     fns = {n: TOOLS[n] for n in meta_tools.WRITES} | {"duplicate": meta_tools.duplicate,
                                                         "upload_ad_video": meta_tools.upload_ad_video}
+    fns |= {n: v[0] for n, v in extra._SPECS.items()}
     for name, fn in fns.items():
         kw = {p: samples[p] for p, v in inspect.signature(fn).parameters.items()
               if p in samples and (v.default is inspect.Parameter.empty or p in OPTIONAL_USED)}
@@ -203,3 +223,72 @@ async def test_tool_results_survive_fastmcp_output_conversion(env, settings, db,
     assert out
     out = await mcp.call_tool("ads_actions_list", {})
     assert out is not None
+
+
+async def test_audiences_hash_people_and_need_ownership(env):
+    import hashlib
+
+    call, graph, ads = env
+    r = await call("ads_meta_create_custom_audience", account_id=ACCOUNT, name="SEL-buyers")
+    done = await call("ads_approvals_decide", APPROVER, action_id=r["action_id"], approve=True)
+    assert done["status"] == "executed"
+    (_, path, params) = graph.writes()[-1]
+    assert path == f"{ACCOUNT}/customaudiences" and params["customer_file_source"] == "USER_PROVIDED_ONLY"
+    aud = done["result"]["id"]
+    assert ads.store.is_owned(aud)
+
+    r = await call("ads_meta_add_users_to_audience", audience_id=aud, schema="EMAIL", values=[" A@X.com "])
+    assert (await call("ads_approvals_decide", APPROVER, action_id=r["action_id"], approve=True))["status"] == "executed"
+    (_, path, params) = graph.writes()[-1]
+    assert path == f"{aud}/users" and "a@x.com" not in params["payload"].lower()
+    assert hashlib.sha256(b"a@x.com").hexdigest() in params["payload"]
+
+    r = await call("ads_meta_add_users_to_audience", audience_id="999", schema="EMAIL", values=["b@x.com"])
+    assert r["status"] == "refused" and any("created_only" in x for x in r["reasons"])
+    r = await call("ads_meta_delete_custom_audience", audience_id=aud)
+    assert r["status"] == "refused" and any("delete" in x for x in r["reasons"])
+    r = await call("ads_meta_create_lookalike_audience", account_id=ACCOUNT, name="LAL", origin_audience_id=aud)
+    assert r["status"] == "refused" and any("SEL-" in x for x in r["reasons"])
+
+
+async def test_rules_start_disabled_and_catalog_checks(env):
+    call, graph, ads = env
+    spec = {"filters": [{"field": "spent", "value": 100, "operator": "GREATER_THAN"}]}
+    r = await call("ads_meta_create_ad_rule", account_id=ACCOUNT, name="SEL-rule", evaluation_spec=spec,
+                   execution_spec={"execution_type": "PAUSE"}, status="ENABLED")
+    assert r["status"] == "refused"  # must be created DISABLED
+    r = await call("ads_meta_create_ad_rule", account_id=ACCOUNT, name="SEL-rule", evaluation_spec=spec,
+                   execution_spec={"execution_type": "PAUSE"})
+    assert r["status"] == "pending"
+
+    n = len(graph.writes())
+    r = await call("ads_meta_create_product_set", account_id=ACCOUNT, catalog_id="CAT_OTHER", name="SEL-set")
+    out = await call("ads_approvals_decide", APPROVER, action_id=r["action_id"], approve=True)
+    assert out["status"] == "failed" and "does not belong" in out["reason"] and len(graph.writes()) == n
+    r = await call("ads_meta_create_product_set", account_id=ACCOUNT, catalog_id="CAT1", name="SEL-set")
+    assert (await call("ads_approvals_decide", APPROVER, action_id=r["action_id"], approve=True))["status"] == "executed"
+
+    prod = dict(account_id=ACCOUNT, catalog_id="CAT1", retailer_id="S1", title="Dog bed", price="499.00",
+                currency="INR", image_url="https://tiltingheads.com/i.jpg")
+    r = await call("ads_meta_add_catalog_product", **prod, url="https://evil.com/p")
+    assert r["status"] == "refused"
+    r = await call("ads_meta_add_catalog_product", **prod, url="https://tiltingheads.com/p")
+    assert r["status"] == "pending"  # product pages need no UTMs
+    r = await call("ads_meta_update_catalog_product", account_id=ACCOUNT, catalog_id="CAT1", product_id="P9",
+                   price="1.00")
+    assert r["status"] == "refused" and r["preview"]["brand_id"] == "20"  # existing product: created_only
+
+
+async def test_leads_admin_only_and_bulk_per_entity(env):
+    call, graph, ads = env
+    with pytest.raises(Exception):
+        await call("ads_meta_get_leads", account_id=ACCOUNT, page_id="PAGE1", form_id="F1")
+    forms = await call("ads_meta_get_lead_gen_forms", account_id=ACCOUNT, page_id="PAGE1")
+    assert graph.calls[-1][2]["access_token"] == "PAGETOK" and "error" not in forms
+    assert "error" in await call("ads_meta_get_lead_gen_forms", account_id=ACCOUNT, page_id="NOTMINE")
+
+    ads.store.add_owned("701", "meta", "campaign", "20", ACCOUNT, None, "seed")
+    out = await call("ads_meta_bulk_update", object_type="campaign",
+                     updates=[{"campaign_id": "701", "status": "PAUSED"}, {"campaign_id": "702", "status": "PAUSED"}])
+    assert [r["status"] for r in out["results"]] == ["pending", "refused"]
+    assert (await call("ads_meta_bulk_update", object_type="creative", updates=[{}]))["status"] == "error"

@@ -55,6 +55,10 @@ class WriteSpec:
     created_type: str | None = None
     # kwargs -> op when it depends on the call (e.g. a status-only update is set_status)
     op_for: Callable[[dict], str] | None = None
+    # Entities outside an ad account (catalog products, pages, audiences' users):
+    # the caller's account_id names the brand, and `run` must verify on the
+    # platform that the entity belongs to that account before writing.
+    account_from_kwargs: bool = False
 
     def op_of(self, kwargs: dict) -> str:
         return self.op_for(kwargs) if self.op_for else self.op
@@ -112,7 +116,8 @@ class AdsGateway:
         # Policy brand is derived on the server from the target's real account,
         # never from a caller-supplied brand.
         if entity and spec.op_of(kwargs) != "create":
-            account = await adapter.account_of(spec.entity_type, entity) or None
+            found = await adapter.account_of(spec.entity_type, entity)
+            account = found or (account if spec.account_from_kwargs else None)
         elif parent and not account:
             account = await adapter.account_of("parent", parent) or None
         return account, entity, parent, await adapter.brand_of(account)

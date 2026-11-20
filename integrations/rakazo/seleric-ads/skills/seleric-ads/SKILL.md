@@ -4,7 +4,7 @@ description: Read and manage Meta (Facebook/Instagram) and Google Ads for Seleri
 ---
 
 Tools are grouped by prefix:
-- `ads_meta_*` (Meta Graph API) and `ads_google_*` (Google Ads API v25) read and change the ad platforms.
+- `ads_meta_*` (Meta Graph API) and `ads_google_*` (Google Ads API v25) read and change the ad platforms. Meta also covers audiences (custom, lookalike, customer lists hashed on the server), pixels and custom conversions, automated rules (created DISABLED), catalogs and product sets, lead forms, and bulk updates (`ads_meta_bulk_update`, `ads_meta_bulk_create_ads`: one governed action per item). Reading leads needs an admin key.
 - `ads_policy_*` show the rules. `ads_actions_*` track your write requests. `ads_approvals_decide` is for named approvers.
 
 Reads

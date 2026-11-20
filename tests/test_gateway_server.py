@@ -131,11 +131,17 @@ async def test_all_registered_tools_are_the_expected_set(built_server):
         "get_creative_details", "get_image_by_hash", "get_insights", "get_interest_suggestions",
         "search_ads_archive", "search_behaviors", "search_demographics", "search_geo_locations",
         "search_interests", "search_pages_by_name", "report", "get_ad_previews",
+        "get_custom_audiences", "get_pixels", "get_custom_conversions", "get_ad_rules", "list_catalogs",
+        "list_product_sets", "list_catalog_products", "get_lead_gen_forms", "get_leads",
     }
     meta_writes = {
         "create_campaign", "update_campaign", "create_adset", "update_adset", "create_ad",
         "update_ad", "create_ad_creative", "update_ad_creative", "upload_ad_image",
         "create_budget_schedule", "duplicate", "upload_ad_video",
+        "create_custom_audience", "create_lookalike_audience", "update_custom_audience", "add_users_to_audience",
+        "remove_users_from_audience", "delete_custom_audience", "create_custom_conversion", "create_ad_rule",
+        "update_ad_rule", "delete_ad_rule", "create_product_set", "add_catalog_product", "update_catalog_product",
+        "create_lead_gen_form", "bulk_update", "bulk_create_ads",
     }
     meta_ads = {f"ads_meta_{n}" for n in meta_reads | meta_writes}
     ads_core = {

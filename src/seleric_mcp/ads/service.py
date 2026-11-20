@@ -31,7 +31,10 @@ class AdsService:
             store=self.store, audit=audit, adapters={"meta": self.meta, "google": self.google},
             kill_env=not settings.write_enabled, dry_run_env=settings.ads_dry_run,
             notify=self.notifier.pending)
-        for spec in [*meta_tools.write_specs().values(), *google_tools.write_specs().values()]:
+        from .meta import extra as meta_extra
+
+        for spec in [*meta_tools.write_specs().values(), *meta_extra.write_specs(meta_tools._created_id).values(),
+                     *google_tools.write_specs().values()]:
             self.gateway.register(spec)
 
     def caller(self) -> Caller:

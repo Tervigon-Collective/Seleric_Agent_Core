@@ -176,6 +176,10 @@ def evaluate(doc: dict, a: Action, c: Context) -> Verdict:
         missing = [u for u in utms if u not in parse_qs(parts.query)]
         if missing:
             why.append(f"Landing URL {url} is missing {', '.join(missing)}.")
+    for url in p.get("domain_urls") or []:  # e.g. catalog product pages: domain rule only, no UTMs
+        parts = urlsplit(url)
+        if domains and (parts.scheme != "https" or not _host_allowed(parts.hostname or "", domains)):
+            why.append(f"URL {url} is not https on an allowed domain {domains}.")
     appr = r.get("approval") or {}
     mode = (appr.get("ops") or {}).get(a.op) or appr.get("default") or "human"
     if mode not in ("auto", "token", "human"):
