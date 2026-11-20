@@ -52,10 +52,17 @@ async def _page_token(account_id: str, page_id: str, token: str) -> tuple[str | 
     return (r.get("access_token"), None) if r.get("access_token") else (None, "No page token for this page.")
 
 
+def _is_sha256(v: str) -> bool:
+    return len(v) == 64 and all(c in "0123456789abcdef" for c in v)
+
+
 def _hash(schema: str, values: list[str]) -> list[str]:
     out = []
     for v in values:
         v = str(v).strip().lower()
+        if _is_sha256(v):  # hashed already (at request time, so plain text is never stored)
+            out.append(v)
+            continue
         if schema == "PHONE":
             v = "".join(c for c in v if c.isdigit())
         if v:
@@ -305,6 +312,46 @@ async def create_lead_gen_form(account_id: str, page_id: str, name: str, questio
     p = {"name": name, "questions": questions, "locale": locale,
          "privacy_policy": {"url": privacy_policy_url}, "follow_up_action_url": follow_up_action_url}
     return _j(await make_api_request(f"{page_id}/leadgen_forms", page_token, p, method="POST"))
+
+
+# ---------------- request-time checks (before the action is stored) ----------------
+
+RULE_ACTIONS = frozenset({"PAUSE", "NOTIFICATION"})
+RULE_SCOPE_FIELDS = frozenset({"campaign.id", "adset.id", "ad.id"})
+
+
+def _rule_problems(kw: dict, is_owned) -> list[str]:
+    """A Meta rule runs on its own, outside the gateway, so it may only pause or
+    notify, and only on entities Seleric created (else it could raise budgets
+    or unpause anything in the account without an approval)."""
+    why = []
+    ex = kw.get("execution_spec")
+    if ex is not None and (not isinstance(ex, dict) or ex.get("execution_type") not in RULE_ACTIONS):
+        why.append(f"Ad rules may only use execution_type {sorted(RULE_ACTIONS)}.")
+    ev = kw.get("evaluation_spec")
+    if ev is not None:
+        filters = ev.get("filters") if isinstance(ev, dict) else None
+        scope = [f for f in filters or [] if isinstance(f, dict) and f.get("field") in RULE_SCOPE_FIELDS]
+        if not scope:
+            why.append("evaluation_spec needs a filter on campaign.id / adset.id / ad.id with operator IN.")
+        for f in scope:
+            ids = f.get("value") if isinstance(f.get("value"), list) else []
+            if f.get("operator") != "IN" or not ids:
+                why.append(f"Filter on {f.get('field')} must use operator IN with a list of ids.")
+            not_ours = [str(i) for i in ids if not is_owned(str(i))]
+            if not_ours:
+                why.append(f"Rule targets entities Seleric did not create: {', '.join(not_ours)}.")
+    return why
+
+
+def prepare(name: str, kw: dict, is_owned) -> tuple[dict, list[str]]:
+    """(kwargs to store, refusal reasons) for a write request, before it is stored."""
+    if name in ("add_users_to_audience", "remove_users_from_audience"):
+        schema = str(kw.get("schema") or "").upper()
+        return {**kw, "schema": schema, "values": _hash(schema, list(kw.get("values") or []))}, []
+    if name in ("create_ad_rule", "update_ad_rule"):
+        return kw, _rule_problems(kw, is_owned)
+    return kw, []
 
 
 def _norm(name_key: str | None = "name", url_keys: tuple = (), status_map: dict | None = None,

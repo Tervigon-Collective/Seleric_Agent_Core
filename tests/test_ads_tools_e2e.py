@@ -242,6 +242,9 @@ async def test_audiences_hash_people_and_need_ownership(env):
     (_, path, params) = graph.writes()[-1]
     assert path == f"{aud}/users" and "a@x.com" not in params["payload"].lower()
     assert hashlib.sha256(b"a@x.com").hexdigest() in params["payload"]
+    stored = json.dumps([dict(r) for r in ads.store.db.fetchall("select * from ads_actions")]) + \
+        json.dumps([dict(r) for r in ads.store.db.fetchall("select * from audit_log")])
+    assert "a@x.com" not in stored.lower()  # plain text never stored, shown or audited
 
     r = await call("ads_meta_add_users_to_audience", audience_id="999", schema="EMAIL", values=["b@x.com"])
     assert r["status"] == "refused" and any("created_only" in x for x in r["reasons"])
@@ -253,7 +256,15 @@ async def test_audiences_hash_people_and_need_ownership(env):
 
 async def test_rules_start_disabled_and_catalog_checks(env):
     call, graph, ads = env
-    spec = {"filters": [{"field": "spent", "value": 100, "operator": "GREATER_THAN"}]}
+    ads.store.add_owned("801", "meta", "campaign", "20", ACCOUNT, None, "seed")
+    spent = {"field": "spent", "value": 100, "operator": "GREATER_THAN"}
+    spec = {"filters": [spent, {"field": "campaign.id", "value": ["801"], "operator": "IN"}]}
+    for bad_ev, bad_ex in [({"filters": [spent]}, "PAUSE"),  # whole account
+                           ({"filters": [spent, {"field": "campaign.id", "value": ["999"], "operator": "IN"}]}, "PAUSE"),
+                           (spec, "CHANGE_BUDGET"), (spec, "UNPAUSE")]:
+        r = await call("ads_meta_create_ad_rule", account_id=ACCOUNT, name="SEL-rule", evaluation_spec=bad_ev,
+                       execution_spec={"execution_type": bad_ex})
+        assert r["status"] == "refused" and "action_id" not in r, (bad_ev, bad_ex)
     r = await call("ads_meta_create_ad_rule", account_id=ACCOUNT, name="SEL-rule", evaluation_spec=spec,
                    execution_spec={"execution_type": "PAUSE"}, status="ENABLED")
     assert r["status"] == "refused"  # must be created DISABLED

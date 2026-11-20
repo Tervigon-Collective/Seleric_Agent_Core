@@ -82,6 +82,11 @@ def _meta_write(mcp, ads, spec) -> None:
     sig = meta_tools.vendored_signature(key, fn).replace(return_annotation=dict)
 
     async def tool(**kw):
+        from .meta.extra import prepare
+
+        kw, why = prepare(key, kw, ads.store.is_owned)
+        if why:
+            return {"status": "refused", "tool": spec.tool, "reasons": why}
         return await ads.gateway.write(spec, ads.caller(), kw)
 
     ann = CREATE_ANN if spec.op in ("create", "upload", "duplicate") else CHANGE_ANN
