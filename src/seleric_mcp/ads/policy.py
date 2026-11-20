@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 WRITE_OPS = frozenset({"create", "update", "set_status", "delete", "duplicate", "upload"})
-BUDGET_KINDS = ("daily_budget", "lifetime_budget")
+BUDGET_KINDS = ("daily_budget", "lifetime_budget", "spend_cap")  # spend_cap uses the lifetime cap
 
 
 @dataclass
@@ -94,7 +94,8 @@ def _host_allowed(host: str, domains: list[str]) -> bool:
 def _check_budget(a: Action, r: dict, c: Context, why: list[str]) -> None:
     b = r.get("budget") or {}
     daily_max = int(b.get("daily_max_minor") or 0)
-    caps = {"daily_budget": daily_max, "lifetime_budget": daily_max * int(b.get("lifetime_multiple") or 0)}
+    lifetime = daily_max * int(b.get("lifetime_multiple") or 0)
+    caps = {"daily_budget": daily_max, "lifetime_budget": lifetime, "spend_cap": lifetime}
     for kind in BUDGET_KINDS:
         new = a.payload.get(kind)
         if new is None:
@@ -177,4 +178,6 @@ def evaluate(doc: dict, a: Action, c: Context) -> Verdict:
             why.append(f"Landing URL {url} is missing {', '.join(missing)}.")
     appr = r.get("approval") or {}
     mode = (appr.get("ops") or {}).get(a.op) or appr.get("default") or "human"
+    if mode not in ("auto", "token", "human"):
+        mode = "human"
     return Verdict(not why, mode, why, list(r.get("approvers") or []), r)

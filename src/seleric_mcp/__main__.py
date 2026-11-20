@@ -92,7 +92,9 @@ def create_http_app():
             public_base=settings.mcp_public_base_url,
             resource=f"{settings.mcp_public_base_url.rstrip('/')}/mcp",
         )
-    return BearerTokenMiddleware(app, settings.mcp_service_token, settings=settings)
+    ads_store = mcp._seleric_ctx.ads.store  # type: ignore[attr-defined]
+    return BearerTokenMiddleware(app, settings.mcp_service_token, settings=settings,
+                                 key_lookup=ads_store.lookup_key, oauth_role=ads_store.oauth_role)
 
 
 def main() -> None:

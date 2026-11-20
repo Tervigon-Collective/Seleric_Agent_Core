@@ -53,11 +53,16 @@ class WriteSpec:
     # platform result -> id of the created entity (creates / duplicates / uploads)
     created_id: Callable[[Any], str | None] = lambda r: None
     created_type: str | None = None
+    # kwargs -> op when it depends on the call (e.g. a status-only update is set_status)
+    op_for: Callable[[dict], str] | None = None
+
+    def op_of(self, kwargs: dict) -> str:
+        return self.op_for(kwargs) if self.op_for else self.op
 
 
 class PlatformAdapter(Protocol):
     async def account_of(self, entity_type: str, entity_id: str) -> str | None: ...
-    def brand_of(self, account_id: str | None) -> str | None: ...
+    async def brand_of(self, account_id: str | None) -> str | None: ...
     async def current(self, entity_type: str, entity_id: str, brand_id: str | None) -> dict: ...
     async def credentials(self, brand_id: str, account_id: str | None) -> dict: ...
     def is_error(self, result: Any) -> str | None: ...
@@ -106,19 +111,20 @@ class AdsGateway:
         account, entity, parent = spec.target(kwargs)
         # Policy brand is derived on the server from the target's real account,
         # never from a caller-supplied brand.
-        if entity and spec.op != "create":
+        if entity and spec.op_of(kwargs) != "create":
             account = await adapter.account_of(spec.entity_type, entity) or None
         elif parent and not account:
             account = await adapter.account_of("parent", parent) or None
-        return account, entity, parent, adapter.brand_of(account)
+        return account, entity, parent, await adapter.brand_of(account)
 
     async def _evaluate(self, spec, caller_id, role, kwargs, account, entity, parent, brand, exclude=None):
         adapter = self.adapters[spec.platform]
         payload = spec.normalize(kwargs)
+        op = spec.op_of(kwargs)
         current = None
-        if entity and spec.op in ("update", "set_status") and brand is not None:
+        if entity and op in ("update", "set_status") and brand is not None:
             current = await adapter.current(spec.entity_type, entity, brand)
-        if spec.op == "create":
+        if op == "create":
             owned = self.store.is_owned(parent) if parent else None
         else:
             owned = self.store.is_owned(entity) if entity else None
@@ -129,7 +135,7 @@ class AdsGateway:
                       last_budget_change_at=self.store.last_budget_change(entity),
                       budget_increase_today_minor=self.store.budget_increase_since(account, start_of_day),
                       now=now)
-        action = Action(platform=spec.platform, op=spec.op, entity_type=spec.entity_type, brand_id=brand,
+        action = Action(platform=spec.platform, op=op, entity_type=spec.entity_type, brand_id=brand,
                         account_id=account, entity_id=entity, payload=payload, current=current)
         increase = None
         for kind in BUDGET_KINDS:
@@ -157,7 +163,7 @@ class AdsGateway:
         status = "refused" if reasons else ("approved" if mode == "auto" else "pending")
         token = secrets.token_urlsafe(24) if status == "pending" and mode == "token" else None
         action_id = self.store.create_action(
-            tool=spec.tool, platform=spec.platform, op=spec.op, brand_id=brand, account_id=account,
+            tool=spec.tool, platform=spec.platform, op=spec.op_of(kwargs), brand_id=brand, account_id=account,
             entity_id=entity, parent_id=parent, kwargs=kwargs, payload=payload,
             verdict={**verdict.as_dict(), "reasons": reasons}, mode=mode, status=status,
             requester=caller.id, requester_role=caller.role, token_hash=hash_secret(token) if token else None)
@@ -182,6 +188,19 @@ class AdsGateway:
         return {"status": "pending", "approval": "human", "action_id": action_id,
                 "approvers": verdict.approvers, "preview": preview,
                 "next": "Waiting for a named approver. Poll ads_actions_get(action_id). Nothing has changed yet."}
+
+    async def simulate(self, spec: WriteSpec, caller: Caller, kwargs: dict) -> dict:
+        """Dry policy evaluation: what would happen, nothing stored or sent."""
+        self.require(caller, READ)
+        kwargs = {k: v for k, v in kwargs.items() if v is not None and k not in SECRET_KWARGS}
+        account, entity, parent, brand = await self._resolve(spec, kwargs)
+        verdict, payload, current, _ = await self._evaluate(
+            spec, caller.id, caller.role, kwargs, account, entity, parent, brand)
+        blocked = self._blocked(spec.platform, brand)
+        reasons = ([blocked] if blocked else []) + verdict.reasons
+        return {"would": "refuse" if reasons else verdict.approval, "reasons": reasons,
+                "approvers": verdict.approvers, "brand_id": brand, "account_id": account,
+                "entity_id": entity, "change": payload, "live": current, "dry_run": self._dry_run()}
 
     async def confirm(self, action_id: str, token: str, caller: Caller) -> dict:
         self.require(caller, WRITE)

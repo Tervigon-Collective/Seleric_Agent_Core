@@ -41,8 +41,7 @@ def settings(tmp_path):
         cubejs_api_secret="",
         write_enabled=False,
         mcp_service_token="svc-token",
-        approval_secret="approval-secret-for-tests-0123456789",
-        caller_scopes=frozenset({"metrics:read", "meta_ads:read"}),
+        caller_scopes=frozenset({"metrics:read", "ads:read"}),
         db_path=tmp_path / "test.db",
     )
 

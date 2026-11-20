@@ -20,15 +20,8 @@ import structlog
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-from ..ads.google.client import GoogleAdsApiClient
-from ..ads.google.credentials import GoogleCredentialStore
-from ..ads.google.tools import register_google_ads_tools
-from ..ads.approval import ActionStore
-from ..ads.idempotency import AdsIdempotencyStore, OperationLog
-from ..ads.meta.policy import OwnedEntities
-from ..ads.meta.client import MetaAdsClient
-from ..ads.meta.credentials import MetaCredentialStore
-from ..ads.meta.tools import register_meta_ads_tools
+from ..ads.service import AdsService
+from ..ads.tools import register_ads_tools
 from ..app.dataset_builder import DatasetBuilder, DatasetSpec, get_page, slice_rows, summary as dataset_summary
 from ..app.dataset_store import DatasetError, DatasetStore
 from ..app.insight_engine import explain as insight_explain
@@ -119,19 +112,8 @@ class AppContext:
             db=self.db,
         )
         self.audit = AuditLog(self.db)
-        # --- Meta Ads management layer (ads/meta/) ---
-        self.meta_ads = MetaAdsClient(settings)
-        self.meta_creds = MetaCredentialStore(settings)
-        # Two-step approval records (pending_actions) + Seleric-created Meta ids.
-        self.approvals = ActionStore(self.db)
-        self.meta_owned = OwnedEntities(self.db)
-        # --- Google Ads management layer (ads/google/) ---
-        self.google_ads = GoogleAdsApiClient(settings)
-        self.google_creds = GoogleCredentialStore(settings)
-        self.ads_idempotency = AdsIdempotencyStore(
-            self.db, window=timedelta(hours=settings.idempotency_window_hours)
-        )
-        self.ads_ops = OperationLog(self.db)
+        # --- Ads v2 (D-239): policy-governed Meta + Google tools (ads/) ---
+        self.ads = AdsService(settings, self.db, self.audit)
         self._freshness_cache: tuple[float, dict] | None = None
         self._view_latest_cache: dict[str, tuple[float, str | None]] = {}
         self._sql_schema_cache: tuple[float, dict[str, frozenset[str]]] | None = None
@@ -1327,13 +1309,12 @@ def build_server(settings: Settings) -> FastMCP:
         report["provenance"] = json.loads(stored.provenance_json)
         return report
 
-    # ------- Meta / Google Ads management tools (ads/meta/, ads/google/) -------
+    # ------- Ads v2 (D-239): ads_meta_* / ads_google_* / ads_policy_* / ads_actions_* -------
     # Third-party platform APIs, not certified Cube serve views — only exposed
     # when settings.ads_tools_enabled is set (default off).
 
     if settings.ads_tools_enabled:
-        register_meta_ads_tools(mcp, ctx)
-        register_google_ads_tools(mcp, ctx)
+        register_ads_tools(mcp, ctx.ads, settings)
 
     # ---------------- resources ----------------
 
@@ -1552,12 +1533,6 @@ def build_server(settings: Settings) -> FastMCP:
     def explain_metric_change(query_id: str) -> str:
         """Structure a metric-change explanation strictly from insights_explain output."""
         return prompt_templates.EXPLAIN_METRIC_CHANGE.format(query_id=query_id)
-
-    @mcp.prompt()
-    def confirm_action(approval_id: str) -> str:
-        """Render a Meta write's approval_required preview as an explicit user
-        confirmation ask (two-step approval on the meta_* write tools)."""
-        return prompt_templates.CONFIRM_ACTION.format(approval_id=approval_id)
 
     @mcp.prompt()
     def dashboard_analyst(module: str = "", brand_id: str = "") -> str:

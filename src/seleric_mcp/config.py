@@ -117,7 +117,6 @@ class Settings:
     cubejs_api_secret: str
     write_enabled: bool
     mcp_service_token: str
-    approval_secret: str
     caller_scopes: frozenset[str]
     db_path: Path
     # ChatGPT / OAuth 2.1 hosts (see gateway/oauth.py). When enabled, Core serves
@@ -185,31 +184,23 @@ class Settings:
     value_match_fuzzy_threshold: float = 0.85
     value_match_max_share: float = 0.2
 
-    # --- Meta Marketing Graph API (direct read/write backend for ads/meta/) ---
-    meta_access_token: str = ""
-    meta_app_secret: str = ""
-    meta_api_version: str = "v21.0"
-    meta_graph_base_url: str = "https://graph.facebook.com"
-    # Hard daily-budget cap in paise (₹1,000/day); lifetime cap is 30x.
-    meta_max_budget_minor: int = 100000
-    # Brands whose Meta accounts may be written (env META_WRITE_BRANDS, comma list).
-    meta_write_brands: frozenset[str] = frozenset({"20"})
-    # created_only: writes only on entities created via meta_* tools; all: any entity.
-    meta_write_targets: str = "created_only"
-    meta_http_timeout_seconds: float = 30.0
-    meta_max_retries: int = 2
-    # Resolved Meta credentials cache TTL (seconds) to avoid a DB hit per call.
-    meta_cred_cache_ttl_seconds: int = 300
-
-    # --- Google Ads API (shared app creds from env; per-tenant refresh_token
-    #     + customer_id from core.brand_envs) ---
+    # --- Ads v2 (D-239, ads/): Meta Graph via vendored pipeboard tools, Google Ads API.
+    # Per-brand tokens come from core.brand_envs; policy lives in the DB.
+    meta_api_version: str = "v24.0"
     google_developer_token: str = ""
     google_client_id: str = ""
     google_client_secret: str = ""
     google_login_customer_id: str = ""
-    google_api_version: str = "v21"
-    google_max_budget_micros: int = 0
-    google_cred_cache_ttl_seconds: int = 300
+    google_api_version: str = "v25"
+    ads_dry_run: bool = False  # ADS_DRY_RUN: writes stop before the platform call
+    ads_local_role: str = "viewer"  # role for stdio / in-process callers (ADS_LOCAL_ROLE)
+    ads_default_brand: str = "20"  # token selector for reads that name no account
+    ads_admin_base_url: str = ""  # public base for /ads/admin links (defaults to MCP_PUBLIC_BASE_URL)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
 
     # --- Postgres (core.brand_envs multi-tenant ad credentials) ---
     # Mirrors mage-ai's DSN resolution: PG_DSN wins, else PG*/POSTGRES_* parts.
@@ -276,8 +267,8 @@ def load_settings(config_path: Path | None = None) -> Settings:
     cfg = _load_yaml_config(config_path or CONFIG_PATH)
     cube = _section(cfg, "cube")
     meta = _section(cfg, "meta")
-    meta_write_policies = _section(meta, "write_policies")
     google = _section(cfg, "google")
+    ads = _section(cfg, "ads")
     postgres = _section(cfg, "postgres")
     gateway = _section(cfg, "gateway")
     storage = _section(cfg, "storage")
@@ -354,66 +345,21 @@ def load_settings(config_path: Path | None = None) -> Settings:
         ).rstrip("/"),
         seleric_api_key=_env_str("SELERIC_API_KEY"),
         cubejs_api_secret=_env_str("CUBEJS_API_SECRET"),
-        meta_access_token=_env_str("META_ACCESS_TOKEN"),
-        meta_app_secret=_env_str("META_APP_SECRET"),
-        meta_api_version=str(
-            _env_or("META_API_VERSION", _cfg_get(meta, "api_version", "v21.0"))
-        ),
-        meta_graph_base_url=str(
-            _env_or(
-                "META_GRAPH_BASE_URL",
-                _cfg_get(meta, "graph_base_url", "https://graph.facebook.com"),
-            )
-        ).rstrip("/"),
-        meta_max_budget_minor=_as_int(
-            _env_or(
-                "META_MAX_BUDGET_MINOR",
-                _cfg_get(meta_write_policies, "maximum_budget_minor", 100000),
-            ),
-            100000,
-        ),
-        meta_write_brands=frozenset(
-            b.strip()
-            for b in str(
-                _env_or("META_WRITE_BRANDS", _cfg_get(meta_write_policies, "write_brands", "20"))
-            ).split(",")
-            if b.strip()
-        ),
-        # Anything but an explicit "all" stays created_only (fail closed).
-        meta_write_targets=(
-            "all"
-            if str(
-                _env_or("META_WRITE_TARGETS", _cfg_get(meta_write_policies, "write_targets", ""))
-            ).strip().lower() == "all"
-            else "created_only"
-        ),
-        meta_http_timeout_seconds=_as_float(
-            _env_or("META_HTTP_TIMEOUT_S", _cfg_get(meta, "http_timeout_seconds", 30.0)),
-            30.0,
-        ),
-        meta_max_retries=_as_int(
-            _env_or("META_MAX_RETRIES", _cfg_get(meta, "max_retries", 2)), 2
-        ),
-        meta_cred_cache_ttl_seconds=_as_int(
-            _env_or("META_CRED_CACHE_TTL_S", _cfg_get(meta, "cred_cache_ttl_seconds", 300)), 300
-        ),
+        meta_api_version=str(_env_or("META_API_VERSION", _cfg_get(meta, "api_version", "v24.0"))),
         google_developer_token=_env_str("GOOGLE_ADS_DEVELOPER_TOKEN"),
         google_client_id=_env_str("GOOGLE_ADS_CLIENT_ID"),
         google_client_secret=_env_str("GOOGLE_ADS_CLIENT_SECRET"),
         google_login_customer_id=_env_str("GOOGLE_ADS_LOGIN_CUSTOMER_ID"),
-        google_api_version=str(
-            _env_or("GOOGLE_ADS_API_VERSION", _cfg_get(google, "api_version", "v21"))
-        ),
-        google_max_budget_micros=_as_int(
-            _env_or(
-                "GOOGLE_MAX_BUDGET_MICROS",
-                _cfg_get(_section(google, "write_policies"), "maximum_budget_micros", 0),
-            ),
-            0,
-        ),
-        google_cred_cache_ttl_seconds=_as_int(
-            _env_or("GOOGLE_CRED_CACHE_TTL_S", _cfg_get(google, "cred_cache_ttl_seconds", 300)), 300
-        ),
+        google_api_version=str(_env_or("GOOGLE_ADS_API_VERSION", _cfg_get(google, "api_version", "v25"))),
+        ads_dry_run=_as_bool(_env_or("ADS_DRY_RUN", _cfg_get(ads, "dry_run", False)), False),
+        ads_local_role=str(_env_or("ADS_LOCAL_ROLE", _cfg_get(ads, "local_role", "viewer"))),
+        ads_default_brand=str(_cfg_get(defaults, "brand_id", "20")),
+        ads_admin_base_url=str(_env_or("ADS_ADMIN_BASE_URL", "")).rstrip("/"),
+        smtp_host=_env_str("ADS_SMTP_HOST"),
+        smtp_port=_as_int(_env_or("ADS_SMTP_PORT", 587), 587),
+        smtp_user=_env_str("ADS_SMTP_USER"),
+        smtp_password=_env_str("ADS_SMTP_PASSWORD"),
+        smtp_from=_env_str("ADS_SMTP_FROM"),
         pg_dsn=_env_str("PG_DSN"),
         pg_host=str(_env_or("PGHOST", _env_or("POSTGRES_HOST", _cfg_get(postgres, "host", "")))),
         pg_port=str(_env_or("PGPORT", _env_or("POSTGRES_PORT", _cfg_get(postgres, "port", "5432")))),
@@ -426,7 +372,6 @@ def load_settings(config_path: Path | None = None) -> Settings:
         ),
         write_enabled=write_enabled,
         mcp_service_token=_env_str("MCP_SERVICE_TOKEN"),
-        approval_secret=_env_str("APPROVAL_SECRET"),
         mcp_oauth_enabled=_as_bool(_env_or("MCP_OAUTH_ENABLED", False), False),
         mcp_public_base_url=str(
             _env_or("MCP_PUBLIC_BASE_URL", "https://mcp.seleric.com")

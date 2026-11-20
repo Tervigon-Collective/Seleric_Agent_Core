@@ -122,31 +122,46 @@ async def test_all_registered_tools_are_the_expected_set(built_server):
         "semantic_sql",
         "insights_explain",
     }
-    meta_ads = {
-        "meta_accounts_list", "meta_accounts_get",
-        "meta_campaigns_list", "meta_campaigns_get", "meta_campaigns_create",
-        "meta_campaigns_update", "meta_campaigns_set_status", "meta_campaigns_update_budget",
-        "meta_adsets_list", "meta_adsets_get", "meta_adsets_create", "meta_adsets_update",
-        "meta_adsets_set_status", "meta_adsets_update_budget", "meta_adsets_update_targeting",
-        "meta_ads_list", "meta_ads_get", "meta_ads_create", "meta_ads_set_status",
-        "meta_assets_upload_image", "meta_assets_upload_video",
-        "meta_creatives_create_image", "meta_creatives_create_video", "meta_creatives_preview",
-        "meta_insights_query", "meta_insights_live",
+    # Ads v2 (D-239): every vendored pipeboard Meta tool + duplicate/report,
+    # plus the policy/approval/admin surface. Google lands in phase 5.
+    meta_reads = {
+        "compute_image_crops", "estimate_audience_size", "get_account_info", "get_account_pages",
+        "get_ad_accounts", "get_ad_creatives", "get_ad_details", "get_ad_image", "get_ad_video",
+        "get_ads", "get_adset_details", "get_adsets", "get_campaign_details", "get_campaigns",
+        "get_creative_details", "get_image_by_hash", "get_insights", "get_interest_suggestions",
+        "search_ads_archive", "search_behaviors", "search_demographics", "search_geo_locations",
+        "search_interests", "search_pages_by_name", "report",
     }
-    google_ads = {
-        "google_accounts_list_accessible", "google_query_gaql",
-        "google_campaigns_list", "google_campaigns_get", "google_campaigns_set_status",
-        "google_budgets_create", "google_campaigns_create",
+    meta_writes = {
+        "create_campaign", "update_campaign", "create_adset", "update_adset", "create_ad",
+        "update_ad", "create_ad_creative", "update_ad_creative", "upload_ad_image",
+        "create_budget_schedule", "duplicate",
     }
+    meta_ads = {f"ads_meta_{n}" for n in meta_reads | meta_writes}
+    ads_core = {
+        "ads_actions_get", "ads_actions_list", "ads_actions_confirm", "ads_approvals_decide",
+        "ads_policy_get", "ads_policy_set", "ads_policy_history", "ads_policy_rollback",
+        "ads_policy_export", "ads_policy_simulate", "ads_admin_switches_get", "ads_admin_switches_set",
+        "ads_admin_keys_list", "ads_admin_keys_mint", "ads_admin_keys_revoke", "ads_admin_oauth_role_set",
+    }
+    google_ads: set[str] = set()
     # Ads management tools are third-party APIs, off by default.
     assert names == analytics_tools
-    assert not names & (meta_ads | google_ads)
+    assert not any(n.startswith("ads_") for n in names)
 
     import dataclasses
 
     enabled = build_server(dataclasses.replace(ctx.settings, ads_tools_enabled=True))
     enabled_names = {t.name for t in enabled._tool_manager.list_tools()}
-    assert enabled_names == analytics_tools | meta_ads | google_ads
+    assert enabled_names == analytics_tools | meta_ads | ads_core | google_ads
+    tools = {t.name: t for t in enabled._tool_manager.list_tools()}
+    for n in meta_ads | ads_core:
+        t = tools[n]
+        assert t.annotations is not None and t.annotations.readOnlyHint is not None, n
+        assert "access_token" not in t.parameters.get("properties", {}), n
+    assert tools["ads_meta_get_campaigns"].annotations.readOnlyHint is True
+    assert tools["ads_meta_create_campaign"].annotations.readOnlyHint is False
+    assert "adset_budgets" not in tools["ads_meta_update_campaign"].parameters["properties"]
 
 
 # ---------- access_policy.scopes enforcement (was declared, never checked) ----------
@@ -169,7 +184,6 @@ def built_server_no_scopes(fake_cube, result_store, tmp_path):
         cubejs_api_secret="",
         write_enabled=False,
         mcp_service_token="svc-token",
-        approval_secret="approval-secret",
         caller_scopes=frozenset(),  # <- the only difference from the `settings` fixture
         db_path=tmp_path / "test_no_scopes.db",
     )
@@ -596,7 +610,6 @@ def _pinned_settings(tmp_path, module):
         cubejs_api_secret="",
         write_enabled=False,
         mcp_service_token="svc-token",
-        approval_secret="approval-secret",
         caller_scopes=frozenset({"metrics:read"}),
         db_path=tmp_path / "test_pinned.db",
         module=module,

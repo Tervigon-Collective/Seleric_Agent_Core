@@ -54,35 +54,57 @@ Cursor / Claude / Seleric Agent keep using the static Bearer header — unchange
 
 Tools: `catalogue_search_metrics`, `catalogue_get_metric`,
 `catalogue_list_dimensions`, `catalogue_resolve_term`, `metrics_query`,
-`metrics_drilldown`, `insights_explain`, plus the `meta_*` / `google_*` ads
-tools when `SELERIC_MCP_ADS_TOOLS=true`.
+`metrics_drilldown`, `insights_explain`, plus the ads v2 tools (`ads_meta_*`,
+`ads_actions_*`, `ads_approvals_decide`, `ads_policy_*`, `ads_admin_*`) when
+`SELERIC_MCP_ADS_TOOLS=true`.
 Resources: `catalogue://glossary`, `catalogue://cubes/{view}`,
 `docs://data-freshness`. Prompts: `no_hallucination_guard`,
-`explain_metric_change`, `confirm_action`.
+`explain_metric_change`.
 
 (Names use `_` instead of the doc's `.` — MCP tool-name charset constraint.)
 
-### Meta Ads writes (one path: the `meta_*` tools)
+### Ads v2 (D-239): policy-governed Meta tools
 
-Every Meta write tool (create / update / set_status / update_budget /
-update_targeting / uploads / creatives) is two-step:
+Design and decisions: `docs/ads_v2/PLAN.md`. Code: `src/seleric_mcp/ads/`.
 
-1. Call it → `approval_required` with a preview (live state + the change), a
-   single-use `confirmation_token` (5 min, HMAC with `APPROVAL_SECRET`, bound to
-   the tool + exact arguments). Nothing changes on Meta.
-2. A person approves → call the same tool with the same arguments plus
-   `confirmation_token` → executes once (then `write_enabled` kill switch,
-   idempotency, audit with `approval_id`).
+- **Tools.** `ads_meta_*` is every tool of the vendored
+  [pipeboard meta-ads-mcp](https://github.com/pipeboard-co/meta-ads-mcp)
+  (`ads/meta/vendor/`, BSL 1.1, see NOTICE), plus `ads_meta_duplicate`
+  (Graph `/copies`) and `ads_meta_report`. Each tool is annotated
+  (`readOnlyHint` / `destructiveHint`), and `access_token` is never a parameter.
+- **Credentials.** Per-brand tokens come from `core.brand_envs`. Reads use the
+  token of the account's brand. `ads_meta_get_ad_accounts` lists only brand
+  accounts.
+- **Callers and scopes.** The shared `MCP_SERVICE_TOKEN` gets `ads:read` only.
+  `ads:write` / `ads:admin` come from per-agent keys (`ads_api_keys`, sent as
+  the Bearer token) or from OAuth clients mapped with `ads_admin_oauth_role_set`.
+  Unmapped OAuth clients are viewers. Mint the first admin key on the host:
+  `uv run python -m seleric_mcp.ads.cli mint --name <you> --role admin --email <you@…>`.
+- **Policy.** It lives in the DB and is versioned; the seed is
+  `ads/policy_seed.yaml`. Rules are merged per brand × role:
+  - writes on/off, platforms, `created_only` targets;
+  - create statuses (PAUSED), forbidden statuses / ops;
+  - daily cap + lifetime multiple, max raise %, cooldown, daily increase cap, bid cap;
+  - writes/hour, quiet hours;
+  - name prefix, landing domains, required UTMs;
+  - approval mode per op (`auto` | `token` | `human`) and named approvers.
 
-Guardrails (`ads/meta/policy.py`, checked before a token is minted and again on
-execute): writes only for `META_WRITE_BRANDS` (default `20`); daily budget cap
-`META_MAX_BUDGET_MINOR` (100000 paise = ₹1,000), lifetime 30×; a raise is at
-most +10 % over the live budget, a cut is always allowed, an unknown live
-budget is refused; no `DELETED`; creates are always `PAUSED`.
-`META_WRITE_TARGETS=created_only` (default) limits changes to entities created
-through these tools (`meta_owned_entities`); `all` opens existing ones, still
-approval-gated. Only the service token gets `:write` scopes — OAuth (JWT)
-callers are read-only.
+  Edit it with `ads_policy_set` / `_rollback` (ads:admin). Check it with
+  `ads_policy_get` / `_simulate` / `_export`.
+- **Writes.** Every write creates an `ads_actions` row:
+  - `refused`: comes with reasons.
+  - `pending`, token mode: the requester calls `ads_actions_confirm`.
+  - `pending`, human mode: an approver who is not the requester calls
+    `ads_approvals_decide`. The approver's email is emailed a link to
+    `/ads/admin`.
+  - `executed` / `failed`: approval moves the row to executing atomically
+    (exactly once). Switches and policy are checked again at that point. The
+    Graph call runs inside a write guard: any non-GET request outside an
+    approved execution is blocked.
+- **Switches.** `WRITE_ENABLED=false` or the DB `kill` switch stops all writes.
+  `dry_run` captures each request instead of sending it.
+  `freeze:<platform>:<brand>` freezes one brand on one platform.
+- **Audit.** Every write and verdict goes to `audit_log` (`ads.write.*`).
 
 ## Configuration
 

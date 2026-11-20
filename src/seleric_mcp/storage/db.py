@@ -1,4 +1,4 @@
-"""SQLite storage: query results, pending actions, idempotency keys, audit log.
+"""SQLite storage: query results, audit log, datasets, ads v2 state (ads/store.py).
 
 Single-process server with low write volume, so stdlib sqlite3 in WAL mode is
 sufficient. Async callers run blocking DB work via asyncio.to_thread at the
@@ -25,25 +25,6 @@ CREATE TABLE IF NOT EXISTS query_results (
     expires_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS pending_actions (
-    action_request_id TEXT PRIMARY KEY,
-    action_id TEXT NOT NULL,
-    payload_json TEXT NOT NULL,
-    payload_hash TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN
-        ('PENDING','APPROVED','REJECTED','EXECUTED','EXPIRED','FAILED')),
-    preview_json TEXT,
-    token_hash TEXT UNIQUE,
-    token_expires_at TEXT,
-    token_consumed_at TEXT,
-    executor_response_json TEXT,
-    failure_reason TEXT,
-    audit_ref TEXT,
-    created_at TEXT NOT NULL,
-    executed_at TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_pending_actions_status ON pending_actions(status);
-
 CREATE TABLE IF NOT EXISTS audit_log (
     audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
     audit_ref TEXT,
@@ -54,47 +35,6 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_audit_log_event ON audit_log(event, created_at);
-
--- Client-supplied-key idempotency for the granular Ads write tools (blueprint
--- §13). The key is the caller's idempotency_key, scoped per tool, and we store the full prior
--- result so a replay returns it verbatim. Same key + same request_hash => HIT
--- (return stored result); same key + different request_hash => CONFLICT.
-CREATE TABLE IF NOT EXISTS ads_idempotency (
-    tool_name TEXT NOT NULL,
-    idempotency_key TEXT NOT NULL,
-    request_hash TEXT NOT NULL,
-    result_json TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    expires_at TEXT NOT NULL,
-    PRIMARY KEY (tool_name, idempotency_key)
-);
-
--- Meta entities created through the meta_* tools. With META_WRITE_TARGETS=
--- created_only, every change to an existing entity (and every child create)
--- must target an id in this table; anything else stays read-only.
-CREATE TABLE IF NOT EXISTS meta_owned_entities (
-    entity_id TEXT PRIMARY KEY,
-    entity_type TEXT NOT NULL,
-    brand_id TEXT,
-    account_id TEXT,
-    parent_id TEXT,
-    created_at TEXT NOT NULL
-);
-
--- Structured per-tool-call operation log for the Ads tools (blueprint §16).
-CREATE TABLE IF NOT EXISTS ads_operations (
-    operation_id TEXT PRIMARY KEY,
-    tool_name TEXT NOT NULL,
-    account_id TEXT,
-    entity_ids TEXT,
-    status TEXT NOT NULL,
-    request_id TEXT,
-    error_code TEXT,
-    idempotency_key TEXT,
-    duration_ms INTEGER,
-    created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_ads_operations_tool ON ads_operations(tool_name, created_at);
 
 -- Persisted datasets (build_dataset_query): aligned tables kept until deleted. Rows are a
 -- JSON array of objects; (brand_key, module_key) scopes every read, list and delete.

@@ -1,0 +1,150 @@
+"""Ads v2 end to end through the registered MCP tools: tool -> policy ->
+pending -> named approver -> vendored pipeboard function inside the write
+guard -> Graph (mock transport). Proves no Graph write happens before approval,
+writes happen exactly once, and reads stay on the brand's own token."""
+
+import dataclasses
+import json
+
+import httpx
+import pytest
+from mcp.server.fastmcp import FastMCP
+
+from seleric_mcp.ads.gateway import Caller
+from seleric_mcp.ads.meta.vendor import api as meta_api
+from seleric_mcp.ads.service import AdsService
+from seleric_mcp.ads.tools import register_ads_tools
+
+ACCOUNT = "act_1685189008684458"
+OPERATOR = Caller("key:agent", "operator", frozenset({"ads:read", "ads:write"}))
+APPROVER = Caller("key:parveen", "admin", frozenset({"ads:read", "ads:write", "ads:admin"}), "parveen@tervigon.com")
+OTHER_ADMIN = Caller("key:other", "admin", frozenset({"ads:read", "ads:write", "ads:admin"}), "x@tervigon.com")
+CAMPAIGN = dict(account_id=ACCOUNT, name="SEL-TEST-1", objective="OUTCOME_TRAFFIC", status="PAUSED",
+                daily_budget=50000, special_ad_categories=[])
+
+
+class Graph:
+    def __init__(self):
+        self.calls: list[tuple[str, str, dict]] = []
+        self.next_id = 120
+
+    def handler(self, req: httpx.Request) -> httpx.Response:
+        params = dict(req.url.params)
+        if req.method != "GET" and req.content:
+            params.update(dict(httpx.QueryParams(req.content.decode())))
+        path = req.url.path.split("/", 2)[2]  # drop /v24.0/
+        self.calls.append((req.method, path, params))
+        if req.method == "POST" and path.endswith("/campaigns"):
+            self.next_id += 1
+            return httpx.Response(200, json={"id": str(self.next_id)})
+        if req.method == "POST":
+            return httpx.Response(200, json={"success": True})
+        if path == "me/adaccounts":
+            return httpx.Response(200, json={"data": [{"id": ACCOUNT, "name": "TH"}, {"id": "act_999", "name": "x"}]})
+        if params.get("fields") == "account_id":
+            return httpx.Response(200, json={"id": path, "account_id": ACCOUNT.removeprefix("act_")})
+        if path.endswith("/campaigns"):
+            return httpx.Response(200, json={"data": []})
+        return httpx.Response(200, json={"id": path, "status": "PAUSED", "daily_budget": "50000"})
+
+    def writes(self):
+        return [c for c in self.calls if c[0] != "GET"]
+
+
+@pytest.fixture()
+def env(settings, db, audit, monkeypatch):
+    graph = Graph()
+    real = httpx.AsyncClient
+    monkeypatch.setattr(meta_api.httpx, "AsyncClient",
+                        lambda *a, **k: real(transport=httpx.MockTransport(graph.handler)))
+    s = dataclasses.replace(settings, ads_tools_enabled=True, write_enabled=True)
+    rows = [{"brand_id": 20, "company_id": 1, "account_id": ACCOUNT.removeprefix("act_"),
+             "access_token": "TOK20", "refresh_token": None, "extra_data": None}]
+    ads = AdsService(s, db, audit, brand_loader=lambda platform: [dict(r) for r in rows] if platform == "meta" else [])
+    mcp = FastMCP("t")
+    register_ads_tools(mcp, ads, s)
+    who = {"c": OPERATOR}
+    monkeypatch.setattr(ads, "caller", lambda: who["c"])
+
+    async def call(_tool, _caller=OPERATOR, **args):
+        who["c"] = _caller
+        out = await mcp._tool_manager.call_tool(_tool, args)
+        if isinstance(out, str) and out[:1] in "[{":
+            return json.loads(out)
+        return out
+
+    return call, graph, ads
+
+
+async def test_create_needs_human_then_runs_once(env):
+    call, graph, ads = env
+    sim = await call("ads_policy_simulate", tool="ads_meta_create_campaign", arguments=CAMPAIGN)
+    assert sim["would"] == "human" and sim["approvers"] == ["parveen@tervigon.com"], sim
+
+    r = await call("ads_meta_create_campaign", **CAMPAIGN)
+    assert r["status"] == "pending" and r["approval"] == "human"
+    assert graph.writes() == []  # nothing sent before approval
+
+    bad = await call("ads_approvals_decide", OTHER_ADMIN, action_id=r["action_id"], approve=True)
+    assert bad["status"] == "error"  # not a named approver for brand 20
+
+    done = await call("ads_approvals_decide", APPROVER, action_id=r["action_id"], approve=True)
+    assert done["status"] == "executed", done
+    [(method, path, params)] = graph.writes()
+    assert path == f"{ACCOUNT}/campaigns" and params["name"] == "SEL-TEST-1" and params["status"] == "PAUSED"
+    assert params["access_token"] == "TOK20"
+
+    again = await call("ads_approvals_decide", APPROVER, action_id=r["action_id"], approve=True)
+    assert again["status"] == "error" and len(graph.writes()) == 1  # exactly once
+    assert ads.store.is_owned("121")
+    got = await call("ads_actions_get", action_id=r["action_id"])
+    assert got["status"] == "executed" and "token_hash" not in got
+
+
+async def test_policy_refusals_send_nothing(env):
+    call, graph, _ = env
+    r = await call("ads_meta_create_campaign", **{**CAMPAIGN, "name": "Test 1"})
+    assert r["status"] == "refused" and any("SEL-" in x for x in r["reasons"])
+    r = await call("ads_meta_create_campaign", **{**CAMPAIGN, "daily_budget": 200000})
+    assert r["status"] == "refused" and any("cap" in x for x in r["reasons"])
+    r = await call("ads_meta_create_campaign", **{**CAMPAIGN, "status": "ACTIVE"})
+    assert r["status"] == "refused"
+    r = await call("ads_meta_update_campaign", campaign_id="555", status="PAUSED")  # not Seleric-created
+    assert r["status"] == "refused" and any("created_only" in x for x in r["reasons"])
+    assert graph.writes() == []
+
+
+async def test_viewer_cannot_write_and_dry_run_sends_nothing(env):
+    call, graph, _ = env
+    viewer = Caller("oauth:chatgpt", "viewer", frozenset({"ads:read"}))
+    with pytest.raises(Exception):
+        await call("ads_meta_create_campaign", viewer, **CAMPAIGN)
+    assert (await call("ads_admin_switches_set", APPROVER, key="dry_run", on=True))["status"] == "ok"
+    r = await call("ads_meta_create_campaign", **CAMPAIGN)
+    done = await call("ads_approvals_decide", APPROVER, action_id=r["action_id"], approve=True)
+    assert done["status"] == "executed" and graph.writes() == []
+    assert (await call("ads_admin_switches_set", APPROVER, key="kill", on=True))["status"] == "ok"
+    r = await call("ads_meta_create_campaign", **CAMPAIGN)
+    assert r["status"] == "refused"
+
+
+async def test_reads_use_brand_token_and_only_brand_accounts(env):
+    call, graph, _ = env
+    accts = await call("ads_meta_get_ad_accounts")
+    assert [a["id"] for a in accts["data"]] == [ACCOUNT]
+    await call("ads_meta_get_campaigns", account_id=ACCOUNT)
+    assert graph.calls[-1][2]["access_token"] == "TOK20"
+    with pytest.raises(Exception):
+        await call("ads_meta_get_campaigns", account_id="act_999")
+
+
+async def test_policy_set_validates_and_versions(env):
+    call, _, _ = env
+    assert (await call("ads_policy_set", APPROVER, policy="- not a mapping"))["status"] == "error"
+    with pytest.raises(Exception):
+        await call("ads_policy_set", OPERATOR, policy="defaults: {}")
+    doc = await call("ads_policy_export")
+    v = await call("ads_policy_set", APPROVER, policy=doc.replace("max_raise_pct: 10", "max_raise_pct: 5"))
+    assert v == {"status": "ok", "version": 2}
+    assert (await call("ads_policy_get", brand_id="20"))["effective"]["budget"]["max_raise_pct"] == 5
+    assert (await call("ads_policy_rollback", APPROVER, version=1))["version"] == 3

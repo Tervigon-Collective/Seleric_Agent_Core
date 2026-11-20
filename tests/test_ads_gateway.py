@@ -25,7 +25,7 @@ class FakeMeta:
     async def account_of(self, entity_type, entity_id):
         return OWNER.get(entity_id)
 
-    def brand_of(self, account_id):
+    async def brand_of(self, account_id):
         return ACCOUNTS.get(account_id)
 
     async def current(self, entity_type, entity_id, brand_id):

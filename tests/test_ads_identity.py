@@ -65,3 +65,22 @@ def test_oauth_viewer_until_mapped(tmp_path):
 def test_unknown_bearer_401(tmp_path):
     client, *_ = make(tmp_path)
     assert get(client, "nope").status_code == 401
+
+
+def test_cli_mint_list_revoke(tmp_path, monkeypatch, capsys):
+    import dataclasses
+
+    from seleric_mcp.ads import cli
+    from seleric_mcp.config import load_settings
+
+    s = dataclasses.replace(load_settings(), db_path=tmp_path / "c.db")
+    monkeypatch.setattr(cli, "load_settings", lambda: s)
+    assert cli.main(["mint", "--name", "p", "--role", "admin", "--email", "p@x.com"]) == 0
+    secret = capsys.readouterr().out.strip()
+    assert secret.startswith("sk_ads_")
+    from seleric_mcp.ads.store import AdsStore
+    from seleric_mcp.storage.db import Database
+    row = AdsStore(Database(s.db_path)).lookup_key(secret)
+    assert row["role"] == "admin" and "ads:admin" in row["scopes"] and row["email"] == "p@x.com"
+    assert cli.main(["revoke", "--name", "p"]) == 0
+    assert AdsStore(Database(s.db_path)).lookup_key(secret) is None
