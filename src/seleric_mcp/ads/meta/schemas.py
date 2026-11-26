@@ -3,7 +3,7 @@
 Each model is the second validation layer (after FastMCP's own annotation
 checks) and the single place that maps validated fields to Graph API request
 params. Complex fields (lists/dicts) are JSON-encoded as the Graph API expects
-for form params. Mirrors the style of ``actions/contracts.py``.
+for form params. Status rules: creates are PAUSED only, no write may set DELETED.
 """
 
 from __future__ import annotations
@@ -16,6 +16,10 @@ from pydantic import BaseModel, Field, model_validator
 # ---- shared enums ----
 
 Status = Literal["ACTIVE", "PAUSED", "ARCHIVED", "DELETED"]
+# Owner guardrails: no write may delete (archive instead); a create is always
+# PAUSED and activation is its own approved set_status call.
+WriteStatus = Literal["ACTIVE", "PAUSED", "ARCHIVED"]
+CreateStatus = Literal["PAUSED"]
 Objective = Literal[
     "OUTCOME_SALES", "OUTCOME_LEADS", "OUTCOME_ENGAGEMENT",
     "OUTCOME_AWARENESS", "OUTCOME_TRAFFIC", "OUTCOME_APP_PROMOTION",
@@ -65,12 +69,14 @@ class MetaCampaignCreate(BaseModel):
     account_id: str = Field(pattern=_ACCOUNT_ID)
     name: str = Field(min_length=1, max_length=400)
     objective: Objective
-    status: Status = "PAUSED"
+    status: CreateStatus = "PAUSED"
     special_ad_categories: list[str] = Field(default_factory=list)
     buying_type: BuyingType = "AUCTION"
     daily_budget: int | None = Field(default=None, gt=0)
     lifetime_budget: int | None = Field(default=None, gt=0)
     bid_strategy: BidStrategy | None = None
+    # SKU campaign label (Meta Ad Label), e.g. "TH-477-SNUGSUIT". Applied after create.
+    campaign_label: str | None = Field(default=None, min_length=1, max_length=200)
 
     def to_params(self) -> dict:
         return _compact({
@@ -89,12 +95,20 @@ class MetaCampaignUpdate(BaseModel):
     campaign_id: str = Field(pattern=_ID)
     name: str | None = Field(default=None, min_length=1, max_length=400)
     special_ad_categories: list[str] | None = None
+    # Optional SKU label attach (same as campaigns.create campaign_label).
+    campaign_label: str | None = Field(default=None, min_length=1, max_length=200)
 
     def to_params(self) -> dict:
         return _compact({
             "name": self.name,
             "special_ad_categories": self.special_ad_categories,
         })
+
+
+class MetaCampaignSetLabel(BaseModel):
+    campaign_id: str = Field(pattern=_ID)
+    campaign_label: str = Field(min_length=1, max_length=200)
+    account_id: str = Field(pattern=_ACCOUNT_ID)
 
 
 class MetaCampaignUpdateBudget(_BudgetMixin):
@@ -119,7 +133,7 @@ class MetaAdsetCreate(BaseModel):
     account_id: str = Field(pattern=_ACCOUNT_ID)
     campaign_id: str = Field(pattern=_ID)
     name: str = Field(min_length=1, max_length=400)
-    status: Status = "PAUSED"
+    status: CreateStatus = "PAUSED"
     billing_event: BillingEvent = "IMPRESSIONS"
     optimization_goal: OptimizationGoal
     daily_budget: int | None = Field(default=None, gt=0)
@@ -130,6 +144,11 @@ class MetaAdsetCreate(BaseModel):
     end_time: str | None = None
     promoted_object: dict | None = None
     targeting: dict = Field(default_factory=dict)
+    # Standard attribution (playbook default: 7d click / 1d view).
+    attribution_spec: list[dict] | None = None
+    # Customer lifecycle: leave unset for "Get conversions from all audiences".
+    # Only set when management approves a new/existing split.
+    existing_customer_budget_percentage: int | None = Field(default=None, ge=0, le=100)
 
     def to_params(self) -> dict:
         return _compact({
@@ -146,6 +165,8 @@ class MetaAdsetCreate(BaseModel):
             "end_time": self.end_time,
             "promoted_object": self.promoted_object,
             "targeting": self.targeting,
+            "attribution_spec": self.attribution_spec,
+            "existing_customer_budget_percentage": self.existing_customer_budget_percentage,
         })
 
 
@@ -196,7 +217,7 @@ class MetaAdCreate(BaseModel):
     adset_id: str = Field(pattern=_ID)
     name: str = Field(min_length=1, max_length=400)
     creative_id: str = Field(pattern=_ID)
-    status: Status = "PAUSED"
+    status: CreateStatus = "PAUSED"
     tracking_specs: list[dict] | None = None
     url_tags: str | None = None
 
@@ -211,11 +232,33 @@ class MetaAdCreate(BaseModel):
         })
 
 
+class MetaAdUpdate(BaseModel):
+    """Rename an ad and/or swap its creative (POST /{ad_id})."""
+
+    ad_id: str = Field(pattern=_ID)
+    name: str | None = Field(default=None, min_length=1, max_length=400)
+    creative_id: str | None = Field(default=None, pattern=_ID)
+
+    @model_validator(mode="after")
+    def _at_least_one(self):
+        if self.name is None and self.creative_id is None:
+            raise ValueError("Provide name and/or creative_id")
+        return self
+
+    def to_params(self) -> dict:
+        out: dict[str, Any] = {}
+        if self.name is not None:
+            out["name"] = self.name
+        if self.creative_id is not None:
+            out["creative"] = {"creative_id": self.creative_id}
+        return out
+
+
 class MetaSetStatus(BaseModel):
     """Shared status mutation for campaign/adset/ad."""
 
     entity_id: str = Field(pattern=_ID)
-    status: Status
+    status: WriteStatus
 
     def to_params(self) -> dict:
         return {"status": self.status}
@@ -228,22 +271,33 @@ class MetaCreativeImage(BaseModel):
     name: str = Field(min_length=1, max_length=400)
     page_id: str = Field(pattern=_ID)
     image_hash: str = Field(min_length=1)
-    message: str | None = None
+    message: str | None = None  # primary text
+    headline: str | None = None  # link_data.name
+    description: str | None = None
+    # Display link under the ad (link_data.caption), e.g. "tiltingheads.com"
+    display_link: str | None = None
     link: str | None = None
     call_to_action: dict | None = None
+    instagram_actor_id: str | None = Field(default=None, pattern=_ID)
 
     def to_params(self) -> dict:
         link_data: dict[str, Any] = {"image_hash": self.image_hash}
         if self.message is not None:
             link_data["message"] = self.message
+        if self.headline is not None:
+            link_data["name"] = self.headline
+        if self.description is not None:
+            link_data["description"] = self.description
+        if self.display_link is not None:
+            link_data["caption"] = self.display_link
         if self.link is not None:
             link_data["link"] = self.link
         if self.call_to_action is not None:
             link_data["call_to_action"] = self.call_to_action
-        return _compact({
-            "name": self.name,
-            "object_story_spec": {"page_id": self.page_id, "link_data": link_data},
-        })
+        story: dict[str, Any] = {"page_id": self.page_id, "link_data": link_data}
+        if self.instagram_actor_id:
+            story["instagram_actor_id"] = self.instagram_actor_id
+        return _compact({"name": self.name, "object_story_spec": story})
 
 
 class MetaCreativeVideo(BaseModel):
@@ -253,7 +307,11 @@ class MetaCreativeVideo(BaseModel):
     video_id: str = Field(pattern=_ID)
     image_url: str | None = None
     message: str | None = None
+    headline: str | None = None
+    description: str | None = None
+    display_link: str | None = None
     call_to_action: dict | None = None
+    instagram_actor_id: str | None = Field(default=None, pattern=_ID)
 
     def to_params(self) -> dict:
         video_data: dict[str, Any] = {"video_id": self.video_id}
@@ -261,18 +319,34 @@ class MetaCreativeVideo(BaseModel):
             video_data["image_url"] = self.image_url
         if self.message is not None:
             video_data["message"] = self.message
+        if self.headline is not None:
+            video_data["title"] = self.headline
+        if self.description is not None:
+            video_data["link_description"] = self.description
         if self.call_to_action is not None:
             video_data["call_to_action"] = self.call_to_action
-        return _compact({
-            "name": self.name,
-            "object_story_spec": {"page_id": self.page_id, "video_data": video_data},
-        })
+        story: dict[str, Any] = {"page_id": self.page_id, "video_data": video_data}
+        if self.instagram_actor_id:
+            story["instagram_actor_id"] = self.instagram_actor_id
+        return _compact({"name": self.name, "object_story_spec": story})
 
 
 class MetaUploadImage(BaseModel):
+    """Upload via public ``file_url`` and/or ``image_base64`` (raw or data-URL).
+
+    Pipeboard parity: agents can pass bytes when no fetchable URL exists.
+    """
+
     account_id: str = Field(pattern=_ACCOUNT_ID)
-    file_url: str = Field(min_length=1)
+    file_url: str | None = Field(default=None, min_length=1)
+    image_base64: str | None = Field(default=None, min_length=1)
     name: str | None = None
+
+    @model_validator(mode="after")
+    def _need_source(self):
+        if not self.file_url and not self.image_base64:
+            raise ValueError("Provide file_url and/or image_base64")
+        return self
 
 
 class MetaUploadVideo(BaseModel):

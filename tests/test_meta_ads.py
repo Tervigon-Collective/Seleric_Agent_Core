@@ -1,15 +1,19 @@
 """Tests for the Meta Ads management layer (ads/meta/, ads/envelope, ads/idempotency)."""
 
 import dataclasses
+import json
 import types
 
 import httpx
+import pydantic
 import pytest
 
-from seleric_mcp.actions.tokens import payload_hash
+from seleric_mcp.ads.approval import ActionStore, payload_hash
 from seleric_mcp.ads import envelope as env
 from seleric_mcp.ads.idempotency import AdsIdempotencyStore, OperationLog
+from seleric_mcp.ads.meta import policy
 from seleric_mcp.ads.meta.client import MetaAdsClient, MetaApiError
+from seleric_mcp.ads.meta.credentials import MetaCredential
 from seleric_mcp.ads.meta.insights import run_meta_insights
 from seleric_mcp.observability.audit import AuditLog
 
@@ -62,11 +66,18 @@ def test_idempotency_hit_miss_conflict(db):
 
 # ---------------------------------------------------------- write-guard wrapper
 
-def _fake_ctx(db, *, scopes, write_enabled=True, max_budget=0):
+SECRET = "approval-secret-for-tests-0123456789"
+
+
+def _fake_ctx(db, *, scopes, write_enabled=True, max_budget=100_000,
+              brands=("20",), targets="created_only", secret=SECRET):
     settings = types.SimpleNamespace(
         caller_scopes=frozenset(scopes),
         write_enabled=write_enabled,
         meta_max_budget_minor=max_budget,
+        meta_write_brands=frozenset(brands),
+        meta_write_targets=targets,
+        approval_secret=secret,
         meta_http_timeout_seconds=30.0,
     )
     return types.SimpleNamespace(
@@ -74,8 +85,24 @@ def _fake_ctx(db, *, scopes, write_enabled=True, max_budget=0):
         ads_ops=OperationLog(db),
         ads_idempotency=AdsIdempotencyStore(db),
         audit=AuditLog(db),
+        approvals=ActionStore(db),
+        meta_owned=policy.OwnedEntities(db),
         actor="test-actor",
     )
+
+
+async def _approved(ctx, **kw):
+    """Preview (mints a token), then the same call with the token."""
+    first = await env.execute_write(ctx, **kw)
+    assert first["status"] == "APPROVAL_REQUIRED", first
+    return first, await env.execute_write(ctx, confirmation_token=first["confirmation_token"], **kw)
+
+
+def _w(action, payload=None, **kw):
+    # Use set_status — creates auto-execute when PAUSED; status changes still need a token.
+    return dict(tool_name="meta_campaigns_set_status", operation="campaigns.set_status",
+                payload=payload or {"status": "ACTIVE"}, idempotency_key=None,
+                validate_only=False, action=action, **kw)
 
 
 async def test_write_requires_scope(db):
@@ -85,58 +112,132 @@ async def test_write_requires_scope(db):
     async def action():
         nonlocal called
         called = True
-        return env.ok("campaigns.create")
+        return env.ok("campaigns.set_status")
 
-    res = await env.execute_write(
-        ctx, "meta_campaigns_create", "campaigns.create",
-        payload={"x": 1}, idempotency_key=None, validate_only=False, action=action,
-    )
+    res = await env.execute_write(ctx, **_w(action))
     assert res["error"]["code"] == "PERMISSION_DENIED"
     assert called is False
 
 
-async def test_write_kill_switch(db):
-    ctx = _fake_ctx(db, scopes={"meta_ads:write"}, write_enabled=False)
+async def test_paused_create_executes_without_token(db):
+    ctx = _fake_ctx(db, scopes={"meta_ads:write"})
+    called = False
 
     async def action():
-        return env.ok("campaigns.create")
+        nonlocal called
+        called = True
+        return env.ok("campaigns.create", entity={"type": "campaign", "id": "77"})
 
     res = await env.execute_write(
-        ctx, "meta_campaigns_create", "campaigns.create",
-        payload={"x": 1}, idempotency_key=None, validate_only=False, action=action,
+        ctx, tool_name="meta_campaigns_create", operation="campaigns.create",
+        payload={"name": "n", "status": "PAUSED"}, idempotency_key=None,
+        validate_only=False, action=action,
     )
+    assert res["success"] and called is True and "confirmation_token" not in res
+
+
+async def test_write_without_token_previews_only(db):
+    ctx = _fake_ctx(db, scopes={"meta_ads:write"})
+    called = False
+
+    async def action():
+        nonlocal called
+        called = True
+        return env.ok("campaigns.set_status")
+
+    res = await env.execute_write(ctx, **_w(action))
+    assert res["approval_required"] is True and res["success"] is False
+    assert res["confirmation_token"] and res["expires_at"]
+    assert res["preview"]["change"] == {"status": "ACTIVE"}
+    assert called is False
+    assert ctx.approvals.get(res["approval_id"])["status"] == "PENDING"
+
+
+async def test_token_executes_once_then_rejected(db):
+    ctx = _fake_ctx(db, scopes={"meta_ads:write"})
+    calls = 0
+
+    async def action():
+        nonlocal calls
+        calls += 1
+        return env.ok("campaigns.set_status", entity={"type": "campaign", "id": "77"})
+
+    first, done = await _approved(ctx, **_w(action))
+    assert done["success"] and calls == 1
+    assert ctx.approvals.get(first["approval_id"])["status"] == "EXECUTED"
+    again = await env.execute_write(ctx, confirmation_token=first["confirmation_token"], **_w(action))
+    assert again["error"]["code"] == "APPROVAL_INVALID" and calls == 1
+
+
+async def test_token_bound_to_arguments_and_tool(db):
+    ctx = _fake_ctx(db, scopes={"meta_ads:write"})
+
+    async def action():
+        return env.ok("campaigns.set_status")
+
+    first = await env.execute_write(ctx, **_w(action, {"status": "ACTIVE"}))
+    tok = first["confirmation_token"]
+    changed = await env.execute_write(ctx, confirmation_token=tok, **_w(action, {"status": "PAUSED"}))
+    assert changed["error"]["code"] == "APPROVAL_INVALID"
+    kw = _w(action, {"status": "ACTIVE"}) | {"tool_name": "meta_ads_set_status"}
+    other_tool = await env.execute_write(ctx, confirmation_token=tok, **kw)
+    assert other_tool["error"]["code"] == "APPROVAL_INVALID"
+    forged = await env.execute_write(
+        ctx, confirmation_token=tok[:-2] + "xx", **_w(action, {"status": "ACTIVE"}),
+    )
+    assert forged["error"]["code"] == "APPROVAL_INVALID"
+
+
+async def test_token_expired(db, monkeypatch):
+    ctx = _fake_ctx(db, scopes={"meta_ads:write"})
+
+    async def action():
+        return env.ok("campaigns.set_status")
+
+    first = await env.execute_write(ctx, **_w(action))
+    real = env.time.time
+    monkeypatch.setattr(env.time, "time", lambda: real() + env.APPROVAL_TTL_SECONDS + 5)
+    res = await env.execute_write(ctx, confirmation_token=first["confirmation_token"], **_w(action))
+    assert res["error"]["code"] == "APPROVAL_EXPIRED"
+
+
+async def test_short_secret_refuses_writes(db):
+    ctx = _fake_ctx(db, scopes={"meta_ads:write"}, secret="change-me")
+
+    async def action():
+        return env.ok("campaigns.set_status")
+
+    res = await env.execute_write(ctx, **_w(action))
     assert res["error"]["code"] == "POLICY_RESTRICTION"
 
 
-async def test_write_budget_policy(db):
-    ctx = _fake_ctx(db, scopes={"meta_ads:write"}, max_budget=10_000)
-
-    async def action():
-        return env.ok("campaigns.update_budget")
-
-    res = await env.execute_write(
-        ctx, "meta_campaigns_update_budget", "campaigns.update_budget",
-        payload={"daily_budget": 50_000}, idempotency_key=None, validate_only=False,
-        budget_minor=50_000, action=action,
-    )
-    assert res["error"]["code"] == "POLICY_RESTRICTION"
-    assert res["error"]["field"] == "budget"
-
-
-async def test_write_validate_only_no_mutation(db):
+async def test_write_kill_switch_keeps_token(db):
     ctx = _fake_ctx(db, scopes={"meta_ads:write"}, write_enabled=False)
     called = False
 
     async def action():
         nonlocal called
         called = True
-        return env.ok("campaigns.create")
+        return env.ok("campaigns.set_status")
 
-    res = await env.execute_write(
-        ctx, "meta_campaigns_create", "campaigns.create",
-        payload={"x": 1}, idempotency_key=None, validate_only=True, action=action,
-    )
+    first, res = await _approved(ctx, **_w(action))
+    assert res["error"]["code"] == "POLICY_RESTRICTION" and called is False
+    # the kill switch did not burn the token
+    assert ctx.approvals.get(first["approval_id"])["token_consumed_at"] is None
+
+
+async def test_write_validate_only_no_mutation_no_token(db):
+    ctx = _fake_ctx(db, scopes={"meta_ads:write"}, write_enabled=False)
+    called = False
+
+    async def action():
+        nonlocal called
+        called = True
+        return env.ok("campaigns.set_status")
+
+    res = await env.execute_write(ctx, **(_w(action) | {"validate_only": True}))
     assert res["success"] and res.get("validated") is True
+    assert "confirmation_token" not in res
     assert called is False  # never hit the platform
 
 
@@ -147,25 +248,17 @@ async def test_write_idempotency_replay_and_conflict(db):
     async def action():
         nonlocal calls
         calls += 1
-        return env.ok("campaigns.create", entity={"type": "campaign", "id": "77"})
+        return env.ok("campaigns.set_status", entity={"type": "campaign", "id": "77"})
 
-    payload = {"name": "A"}
-    first = await env.execute_write(
-        ctx, "meta_campaigns_create", "campaigns.create",
-        payload=payload, idempotency_key="key1", validate_only=False, action=action,
-    )
-    second = await env.execute_write(
-        ctx, "meta_campaigns_create", "campaigns.create",
-        payload=payload, idempotency_key="key1", validate_only=False, action=action,
-    )
+    kw = _w(action, {"status": "ACTIVE", "name": "A"}) | {"idempotency_key": "key1"}
+    first_preview, first = await _approved(ctx, **kw)
+    # a network retry with the same (now consumed) token replays the result
+    second = await env.execute_write(ctx, confirmation_token=first_preview["confirmation_token"], **kw)
     assert first["entity"]["id"] == "77"
     assert second == first  # replayed verbatim
     assert calls == 1  # action ran only once
 
-    conflict = await env.execute_write(
-        ctx, "meta_campaigns_create", "campaigns.create",
-        payload={"name": "B"}, idempotency_key="key1", validate_only=False, action=action,
-    )
+    _, conflict = await _approved(ctx, **(kw | {"payload": {"status": "ACTIVE", "name": "B"}}))
     assert conflict["error"]["code"] == "IDEMPOTENCY_CONFLICT"
 
 
@@ -175,15 +268,322 @@ async def test_write_meta_error_not_stored(db):
     async def action():
         raise MetaApiError("bad arg", code=100, http_status=400)
 
-    res = await env.execute_write(
-        ctx, "meta_campaigns_create", "campaigns.create",
-        payload={"x": 1}, idempotency_key="k9", validate_only=False, action=action,
-    )
+    first, res = await _approved(ctx, **(_w(action) | {"idempotency_key": "k9"}))
     assert res["error"]["code"] == "INVALID_ARGUMENT"
+    assert ctx.approvals.get(first["approval_id"])["status"] == "FAILED"
     # failed writes must not register the idempotency key (retry stays allowed)
     assert ctx.ads_idempotency.lookup(
-        "meta_campaigns_create", "k9", payload_hash({"x": 1})
+        "meta_campaigns_set_status", "k9", payload_hash({"status": "ACTIVE"})
     ).status == "MISS"
+
+
+async def test_google_write_path_unchanged(db):
+    ctx = _fake_ctx(db, scopes={"google_ads:write"})
+
+    async def action():
+        return env.ok("campaigns.set_status", platform="google")
+
+    res = await env.execute_write(
+        ctx, "google_campaigns_set_status", "campaigns.set_status",
+        payload={"x": 1}, idempotency_key=None, validate_only=False,
+        platform="google", write_scope="google_ads:write", budget_cap=0, action=action,
+    )
+    assert res["success"] is True and "confirmation_token" not in res
+
+
+# ------------------------------------------------------------- guardrails
+
+@pytest.mark.parametrize(
+    "payload, current, ok_",
+    [
+        ({"daily_budget": 100_000}, None, True),  # create at the cap
+        ({"daily_budget": 100_001}, None, False),  # create above the cap
+        ({"lifetime_budget": 3_000_000}, None, True),  # lifetime cap = 30x
+        ({"lifetime_budget": 3_000_001}, None, False),
+        ({"daily_budget": 1_200_000}, {"daily_budget": "1500000"}, True),  # cut above cap
+        ({"daily_budget": 1100}, {"daily_budget": "1000"}, True),  # +10 %
+        ({"daily_budget": 1101}, {"daily_budget": "1000"}, False),  # > +10 %
+        ({"daily_budget": 99_000}, {"daily_budget": "95000"}, True),
+        ({"daily_budget": 104_000}, {"daily_budget": "95000"}, False),  # +9.5 % but over cap
+        ({"daily_budget": 1000}, {"lifetime_budget": "5000"}, False),  # live daily unknown
+        ({"daily_budget": 1000}, {}, False),  # live unreadable
+        ({"name": "x"}, {"daily_budget": "1000"}, True),  # not a budget change
+    ],
+)
+def test_budget_rules(payload, current, ok_):
+    if ok_:
+        policy.check_budget(payload, current, 100_000)
+    else:
+        with pytest.raises(policy.PolicyViolation):
+            policy.check_budget(payload, current, 100_000)
+
+
+def test_budget_refused_when_cap_unset():
+    with pytest.raises(policy.PolicyViolation):
+        policy.check_budget({"daily_budget": 100}, None, 0)
+
+
+def test_write_status_rejects_deleted_and_create_rejects_active():
+    from seleric_mcp.ads.meta import schemas as S
+
+    with pytest.raises(pydantic.ValidationError):
+        S.MetaSetStatus(entity_id="123456", status="DELETED")
+    S.MetaSetStatus(entity_id="123456", status="ARCHIVED")
+    with pytest.raises(pydantic.ValidationError):
+        S.MetaCampaignCreate(account_id="act_1", name="n", objective="OUTCOME_SALES", status="ACTIVE")
+
+
+# ----------------------------------------------------- tools: brand / created-only
+
+class _FakeMeta:
+    def __init__(self, live=None):
+        self.live = live or {}
+        self.posts: list[tuple[str, dict]] = []
+        self.gets: list[str] = []
+        self.multiparts: list[tuple] = []
+
+    async def get(self, path, params, **_):
+        self.gets.append(path)
+        return {"id": path, **self.live.get(path, {})}
+
+    async def post(self, path, params, **_):
+        self.posts.append((path, params))
+        return {"id": "900001", "success": True}
+
+    async def post_multipart(self, path, data=None, files=None, **_):
+        self.multiparts.append((path, data, files))
+        name = next(iter(files or {"upload.jpg": None}))
+        return {"images": {name: {"hash": "abc123hash", "url": "https://example/i.jpg", "name": name}}}
+
+    async def paginate(self, path, params, **_):
+        self.gets.append((path, params))
+        return {"data": [{"spend": "12.5", "hourly_stats_aggregated_by_advertiser_time_zone": "11:00:00 - 11:59:59"}],
+                "after": None, "has_next": False}
+
+
+class _FakeCreds:
+    def __init__(self, brand_id):
+        self.brand_id = brand_id
+
+    async def resolve(self, account_id=None, brand_id=None, company_id=None):
+        return MetaCredential("tok", account_id or "act_1", "v21.0", self.brand_id, None, "brand_envs")
+
+
+def _tools(db, *, brand=20, live=None, **kw):
+    from mcp.server.fastmcp import FastMCP
+
+    from seleric_mcp.ads.meta.tools import register_meta_ads_tools
+
+    ctx = _fake_ctx(db, scopes={"meta_ads:read", "meta_ads:write"}, **kw)
+    ctx.meta_ads = _FakeMeta(live)
+    ctx.meta_creds = _FakeCreds(brand)
+    mcp = FastMCP("t")
+    register_meta_ads_tools(mcp, ctx)
+    return ctx, (lambda name: mcp._tool_manager.get_tool(name).fn)
+
+
+async def test_existing_entity_is_read_only(db):
+    ctx, tool = _tools(db)
+    res = await tool("meta_ads_set_status")(ad_id="1234567", status="PAUSED", brand_id="20")
+    assert res["error"]["code"] == "POLICY_RESTRICTION" and "not created by Seleric" in res["error"]["message"]
+    assert "confirmation_token" not in res
+    assert ctx.meta_ads.posts == [] and ctx.meta_ads.gets == []  # refused before any read
+
+
+async def test_created_entity_gets_token_and_child_create_rules(db):
+    ctx, tool = _tools(db, live={"900001": {"daily_budget": "50000", "status": "PAUSED"}})
+    create = dict(account_id="act_1", name="Seleric test", objective="OUTCOME_SALES", daily_budget=50_000)
+    # PAUSED creates execute on first call (Pipeboard-style)
+    done = await tool("meta_campaigns_create")(**create)
+    assert done["success"] and ctx.meta_owned.has("900001")
+    assert ctx.meta_ads.posts[0][1]["status"] == "PAUSED"
+
+    # budget mutations still need confirmation
+    budget = await tool("meta_campaigns_update_budget")(campaign_id="900001", daily_budget=55_000, brand_id="20")
+    assert budget["status"] == "APPROVAL_REQUIRED"
+    assert budget["preview"]["current"]["daily_budget"] == "50000"
+    too_much = await tool("meta_campaigns_update_budget")(campaign_id="900001", daily_budget=56_000, brand_id="20")
+    assert too_much["error"]["code"] == "POLICY_RESTRICTION"
+
+    # ad set under the Seleric campaign: executes; under an existing campaign: refused
+    ok_child = await tool("meta_adsets_create")(account_id="act_1", campaign_id="900001", name="s",
+                                                optimization_goal="LINK_CLICKS")
+    assert ok_child["success"] is True
+    bad_child = await tool("meta_adsets_create")(account_id="act_1", campaign_id="1234567", name="s",
+                                                 optimization_goal="LINK_CLICKS")
+    assert bad_child["error"]["code"] == "POLICY_RESTRICTION"
+
+
+async def test_asset_upload_allowed_without_owned_parent(db):
+    ctx, tool = _tools(db)
+    res = await tool("meta_creatives_create_image")(account_id="act_1", name="c", page_id="123456",
+                                                     image_hash="abc")
+    assert res["success"] is True
+
+
+async def test_account_pages_and_instagram_discovery(db):
+    ctx, tool = _tools(db)
+
+    async def get(path, params, **_):
+        ctx.meta_ads.gets.append(path)
+        if path == "me/accounts":
+            return {"data": [{"id": "436081472919628", "name": "Tilting Heads"}]}
+        if path == "436081472919628":
+            return {
+                "id": "436081472919628", "name": "Tilting Heads",
+                "instagram_business_account": {
+                    "id": "17841469525846076", "username": "tiltingheads", "name": "TH",
+                },
+            }
+        if path.startswith("act_"):
+            return {"id": path, "name": "SocialPepper Ads", "account_id": "1"}
+        if path.endswith("/client_pages") or path.endswith("/adcreatives") or path.endswith("/ads") \
+                or path.endswith("/promoted_objects"):
+            return {"data": []}
+        return {"id": path}
+
+    ctx.meta_ads.get = get  # type: ignore[method-assign]
+    pages = await tool("meta_account_pages")(account_id="act_1")
+    assert pages["success"] and pages["data"][0]["id"] == "436081472919628"
+    ig = await tool("meta_instagram_accounts")(account_id="act_1", page_id="436081472919628")
+    assert ig["success"] and ig["data"][0]["id"] == "17841469525846076"
+    # accounts.get also embeds pages + IG so agents cannot miss them
+    acct = await tool("meta_accounts_get")(account_id="act_1")
+    assert acct["success"] and acct["pages"][0]["id"] == "436081472919628"
+    assert acct["instagram_accounts"][0]["id"] == "17841469525846076"
+
+
+async def test_upload_image_accepts_base64_and_data_url(db):
+    import base64 as b64
+
+    ctx, tool = _tools(db)
+    png = b64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode()
+    res = await tool("meta_assets_upload_image")(
+        account_id="act_1", image_base64=png, name="creative.png",
+    )
+    assert res["success"] and res["entity"]["id"] == "abc123hash"
+    assert ctx.meta_ads.multiparts and "creative.png" in ctx.meta_ads.multiparts[0][2]
+
+    data_url = f"data:image/jpeg;base64,{b64.b64encode(b'JFIF-bytes').decode()}"
+    res2 = await tool("meta_assets_upload_image")(account_id="act_1", file_url=data_url)
+    assert res2["success"] and res2["entity"]["name"] == "upload.jpg"
+
+
+async def test_creative_image_supports_headline_and_display_link(db):
+    from seleric_mcp.ads.meta import schemas as S
+    params = S.MetaCreativeImage(
+        account_id="act_1", name="c", page_id="123456", image_hash="h",
+        message="primary", headline="Buy now", description="desc",
+        display_link="tiltingheads.com", link="https://www.tiltingheads.com/p",
+    ).to_params()
+    link = json.loads(params["object_story_spec"])["link_data"]
+    assert link["name"] == "Buy now" and link["caption"] == "tiltingheads.com"
+    assert link["message"] == "primary" and link["description"] == "desc"
+
+
+async def test_campaign_set_label_auto_executes(db):
+    ctx, tool = _tools(db, live={"900001": {"status": "PAUSED"}})
+    # Own a campaign first
+    await tool("meta_campaigns_create")(account_id="act_1", name="n", objective="OUTCOME_SALES")
+    res = await tool("meta_campaigns_set_label")(
+        campaign_id="900001", campaign_label="TH-477-SNUGSUIT", account_id="act_1",
+    )
+    assert res["success"] is True
+    assert res["entity"]["campaign_label"]["name"] == "TH-477-SNUGSUIT"
+    # label create + attach posts
+    assert any(p[0].endswith("/adlabels") for p in ctx.meta_ads.posts)
+
+
+async def test_ads_update_swaps_creative_with_approval(db):
+    ctx, tool = _tools(db, live={"900001": {"status": "PAUSED", "name": "old"}})
+    await tool("meta_campaigns_create")(account_id="act_1", name="n", objective="OUTCOME_SALES")
+    # Seed owned ad id by faking owned registry
+    ctx.meta_owned.add("900001", "ad", brand_id=20, account_id="act_1", parent_id="900001")
+    preview = await tool("meta_ads_update")(
+        ad_id="900001", name="TH-477-CS", creative_id="1234567890", brand_id="20",
+    )
+    assert preview["status"] == "APPROVAL_REQUIRED"
+    done = await tool("meta_ads_update")(
+        ad_id="900001", name="TH-477-CS", creative_id="1234567890", brand_id="20",
+        confirmation_token=preview["confirmation_token"],
+    )
+    assert done["success"] is True
+    assert done["changes"]["creative"]["creative_id"] == "1234567890"
+
+
+async def test_write_targets_all_opens_existing_entities(db):
+    ctx, tool = _tools(db, targets="all")
+    res = await tool("meta_ads_set_status")(ad_id="1234567", status="PAUSED", brand_id="20")
+    assert res["status"] == "APPROVAL_REQUIRED"
+
+
+async def test_other_brand_write_refused_read_allowed(db):
+    ctx, tool = _tools(db, brand=28)
+    res = await tool("meta_campaigns_create")(account_id="act_1", name="n", objective="OUTCOME_SALES")
+    assert res["error"]["code"] == "POLICY_RESTRICTION" and res["error"]["field"] == "brand_id"
+    read = await tool("meta_campaigns_get")(campaign_id="1234567", brand_id="28")
+    assert read["success"] is True
+
+
+async def test_insights_live_reads_graph_with_encoded_params(db):
+    ctx, tool = _tools(db, brand=28)  # reads are not brand-gated
+    res = await tool("meta_insights_live")(
+        object_id="120251505337270783", brand_id="28", hourly=True,
+        time_range={"since": "2026-11-18", "until": "2026-11-18"},
+        filtering=[{"field": "ad.effective_status", "operator": "IN", "value": ["ACTIVE"]}],
+    )
+    assert res["success"] and res["data"][0]["spend"] == "12.5" and "live" in res["source"]
+    path, params = ctx.meta_ads.gets[-1]
+    assert path == "120251505337270783/insights"
+    assert params["breakdowns"] == "hourly_stats_aggregated_by_advertiser_time_zone"
+    assert json.loads(params["time_range"]) == {"since": "2026-11-18", "until": "2026-11-18"}
+    assert "date_preset" not in params and "spend" in params["fields"].split(",")
+    assert json.loads(params["filtering"])[0]["value"] == ["ACTIVE"]
+
+
+async def test_insights_live_needs_read_scope(db):
+    ctx, tool = _tools(db)
+    ctx.settings.caller_scopes = frozenset({"metrics:read"})
+    res = await tool("meta_insights_live")(object_id="act_1", brand_id="20")
+    assert res["error"]["code"] == "PERMISSION_DENIED" and ctx.meta_ads.gets == []
+
+
+# ----------------------------------------------------- per-request scopes
+
+def test_oauth_jwt_caller_loses_write_scopes(monkeypatch):
+    from seleric_mcp.gateway import auth
+
+    settings = types.SimpleNamespace(
+        caller_scopes=frozenset({"meta_ads:read", "meta_ads:write"}), mcp_oauth_enabled=True,
+    )
+    mw = auth.BearerTokenMiddleware(app=None, token="svc", settings=settings)
+    monkeypatch.setattr(auth, "verify_access_token", lambda s, t: {"sub": "chatgpt"} if t == "jwt" else None)
+    assert mw._scopes_for("svc") == {"meta_ads:read", "meta_ads:write"}
+    assert mw._scopes_for("jwt") == {"meta_ads:read"}
+    assert mw._scopes_for("nope") is None
+
+
+def test_request_scopes_reads_request_state():
+    from mcp.server.lowlevel.server import request_ctx
+
+    from seleric_mcp.gateway.auth import request_scopes
+
+    settings = types.SimpleNamespace(caller_scopes=frozenset({"meta_ads:read", "meta_ads:write"}))
+    assert request_scopes(settings) == settings.caller_scopes  # no MCP request (stdio/tests)
+
+    def _with(scope):
+        return request_ctx.set(types.SimpleNamespace(request=types.SimpleNamespace(scope=scope)))
+
+    t = _with({"state": {"seleric_scopes": frozenset({"meta_ads:read"})}})
+    try:
+        assert request_scopes(settings) == {"meta_ads:read"}
+    finally:
+        request_ctx.reset(t)
+    t = _with({})  # HTTP request that skipped the middleware: read-only
+    try:
+        assert request_scopes(settings) == {"meta_ads:read"}
+    finally:
+        request_ctx.reset(t)
 
 
 # ------------------------------------------------------------------ meta client

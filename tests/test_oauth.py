@@ -80,6 +80,7 @@ def test_authorization_server_metadata(client):
     assert body["token_endpoint"].endswith("/oauth/token")
     assert "S256" in body["code_challenge_methods_supported"]
     assert "none" in body["token_endpoint_auth_methods_supported"]
+    assert "refresh_token" in body["grant_types_supported"]
 
 
 def test_middleware_service_token_and_challenge(client, oauth_settings):
@@ -168,7 +169,9 @@ def test_pkce_authorize_token_happy_path(client, oauth_settings):
         },
     )
     assert tok.status_code == 200
-    access = tok.json()["access_token"]
+    body = tok.json()
+    access = body["access_token"]
+    refresh = body["refresh_token"]
     claims = jwt.decode(
         access,
         oauth_settings.mcp_oauth_signing_key,
@@ -177,9 +180,74 @@ def test_pkce_authorize_token_happy_path(client, oauth_settings):
         issuer="https://mcp.seleric.com",
     )
     assert claims["scope"] == "mcp"
+    assert refresh
 
     ok = client.post("/mcp", headers={"Authorization": f"Bearer {access}"})
     assert ok.status_code == 200
+
+    renewed = client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": refresh,
+            "client_id": client_id,
+            "resource": "https://mcp.seleric.com/mcp",
+        },
+    )
+    assert renewed.status_code == 200
+    new_body = renewed.json()
+    assert new_body["access_token"] != access
+    assert new_body["refresh_token"] != refresh  # rotated
+    ok2 = client.post(
+        "/mcp", headers={"Authorization": f"Bearer {new_body['access_token']}"}
+    )
+    assert ok2.status_code == 200
+
+    # Old refresh token is single-use
+    reused = client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": refresh,
+            "client_id": client_id,
+        },
+    )
+    assert reused.status_code == 400
+
+
+def test_clients_survive_store_reload(oauth_settings):
+    """Restart simulation: client_id registered before reload still authorizes."""
+    store = mount_oauth_routes(Starlette(), oauth_settings)
+    redirect = "https://chatgpt.com/connector_platform_oauth_redirect"
+    client_id = secrets.token_urlsafe(24)
+    from seleric_mcp.gateway.oauth import _Client
+
+    store.save_client(
+        _Client(client_id=client_id, redirect_uris=[redirect], client_name="chatgpt")
+    )
+
+    app2 = Starlette()
+    store2 = mount_oauth_routes(app2, oauth_settings)
+    assert client_id in store2.clients
+    assert redirect in store2.clients[client_id].redirect_uris
+
+    client = TestClient(
+        BearerTokenMiddleware(app2, oauth_settings.mcp_service_token, settings=oauth_settings)
+    )
+    _, challenge = _pkce()
+    login = client.get(
+        "/oauth/authorize",
+        params={
+            "response_type": "code",
+            "client_id": client_id,
+            "redirect_uri": redirect,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "resource": "https://mcp.seleric.com/mcp",
+        },
+    )
+    assert login.status_code == 200
+    assert "Access secret" in login.text
 
 
 def test_pkce_rejects_bad_verifier(client, oauth_settings):

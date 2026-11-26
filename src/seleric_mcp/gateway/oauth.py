@@ -5,8 +5,11 @@ require OAuth, not a static Bearer header) can link https://mcp.seleric.com/mcp.
 
 Login is gated by a shared secret (MCP_OAUTH_PASSWORD, else MCP_SERVICE_TOKEN).
 Issued access tokens are HS256 JWTs validated by BearerTokenMiddleware alongside
-the legacy service token. Not a full IdP — Azure Entra can replace this later
-behind the same resource metadata.
+the legacy service token. Refresh tokens + SQLite-backed client registry keep
+ChatGPT linked across access-token expiry and MCP restarts.
+
+Not a full IdP — Azure Entra can replace this later behind the same resource
+metadata.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import json
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -25,8 +29,12 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
+from ..storage.db import Database, utcnow_iso
+
 SCOPE = "mcp"
-TOKEN_TTL_S = 3600
+# ChatGPT asks to reconnect when these lapse; keep both effectively forever.
+TOKEN_TTL_S = 10 * 365 * 24 * 3600  # ~10y access JWT
+REFRESH_TTL_S = 100 * 365 * 24 * 3600  # ~100y refresh ≈ forever
 CODE_TTL_S = 300
 ACCESS_TOKEN_TYPE = "Bearer"
 
@@ -52,15 +60,118 @@ class _AuthCode:
 
 
 @dataclass
+class _RefreshToken:
+    token: str
+    client_id: str
+    scope: str
+    resource: str
+    expires_at: float
+
+
+@dataclass
 class OAuthStore:
+    db: Database
     clients: dict[str, _Client] = field(default_factory=dict)
     codes: dict[str, _AuthCode] = field(default_factory=dict)
+    refresh_tokens: dict[str, _RefreshToken] = field(default_factory=dict)
+
+    def load(self) -> None:
+        for row in self.db.fetchall(
+            "SELECT client_id, redirect_uris_json, token_endpoint_auth_method, client_name "
+            "FROM oauth_clients"
+        ):
+            try:
+                uris = json.loads(row["redirect_uris_json"])
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(uris, list):
+                continue
+            self.clients[row["client_id"]] = _Client(
+                client_id=row["client_id"],
+                redirect_uris=[str(u) for u in uris],
+                token_endpoint_auth_method=row["token_endpoint_auth_method"] or "none",
+                client_name=row["client_name"] or "",
+            )
+        now = time.time()
+        for row in self.db.fetchall(
+            "SELECT token, client_id, scope, resource, expires_at FROM oauth_refresh_tokens "
+            "WHERE expires_at > ?",
+            (now,),
+        ):
+            self.refresh_tokens[row["token"]] = _RefreshToken(
+                token=row["token"],
+                client_id=row["client_id"],
+                scope=row["scope"] or SCOPE,
+                resource=row["resource"] or "",
+                expires_at=float(row["expires_at"]),
+            )
+        self.db.execute(
+            "DELETE FROM oauth_refresh_tokens WHERE expires_at <= ?",
+            (now,),
+        )
+
+    def save_client(self, client: _Client) -> None:
+        self.clients[client.client_id] = client
+        self.db.execute(
+            "INSERT OR REPLACE INTO oauth_clients "
+            "(client_id, redirect_uris_json, token_endpoint_auth_method, client_name, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (
+                client.client_id,
+                json.dumps(client.redirect_uris),
+                client.token_endpoint_auth_method,
+                client.client_name,
+                utcnow_iso(),
+            ),
+        )
+
+    def issue_refresh(
+        self, *, client_id: str, scope: str, resource: str
+    ) -> _RefreshToken:
+        token = secrets.token_urlsafe(32)
+        entry = _RefreshToken(
+            token=token,
+            client_id=client_id,
+            scope=scope or SCOPE,
+            resource=resource,
+            expires_at=time.time() + REFRESH_TTL_S,
+        )
+        self.refresh_tokens[token] = entry
+        self.db.execute(
+            "INSERT INTO oauth_refresh_tokens "
+            "(token, client_id, scope, resource, expires_at, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                entry.token,
+                entry.client_id,
+                entry.scope,
+                entry.resource,
+                entry.expires_at,
+                utcnow_iso(),
+            ),
+        )
+        return entry
+
+    def consume_refresh(self, token: str) -> _RefreshToken | None:
+        entry = self.refresh_tokens.pop(token, None)
+        self.db.execute("DELETE FROM oauth_refresh_tokens WHERE token = ?", (token,))
+        if entry is None or entry.expires_at <= time.time():
+            return None
+        return entry
 
     def purge_expired(self) -> None:
         now = time.time()
         dead = [k for k, v in self.codes.items() if v.expires_at <= now]
         for k in dead:
             del self.codes[k]
+        dead_rt = [k for k, v in self.refresh_tokens.items() if v.expires_at <= now]
+        for k in dead_rt:
+            del self.refresh_tokens[k]
+        if dead_rt:
+            self.db.execute(
+                "DELETE FROM oauth_refresh_tokens WHERE expires_at <= ?",
+                (now,),
+            )
 
 
 def public_base(settings: Any) -> str:
@@ -194,9 +305,33 @@ async def _read_form(request: Request) -> dict[str, Any]:
         return {}
 
 
+def _token_response(
+    settings: Any,
+    store: OAuthStore,
+    *,
+    client_id: str,
+    scope: str,
+    resource: str,
+) -> JSONResponse:
+    access = mint_access_token(settings, scope=scope or SCOPE)
+    refresh = store.issue_refresh(
+        client_id=client_id, scope=scope or SCOPE, resource=resource
+    )
+    return JSONResponse(
+        {
+            "access_token": access,
+            "token_type": ACCESS_TOKEN_TYPE,
+            "expires_in": TOKEN_TTL_S,
+            "refresh_token": refresh.token,
+            "scope": scope or SCOPE,
+        }
+    )
+
+
 def mount_oauth_routes(app: Any, settings: Any) -> OAuthStore:
     """Register discovery + OAuth endpoints on the streamable-http Starlette app."""
-    store = OAuthStore()
+    store = OAuthStore(db=Database(settings.db_path))
+    store.load()
 
     async def protected_resource(_request: Request) -> JSONResponse:
         base = public_base(settings)
@@ -219,7 +354,7 @@ def mount_oauth_routes(app: Any, settings: Any) -> OAuthStore:
                 "token_endpoint": f"{base}/oauth/token",
                 "registration_endpoint": f"{base}/oauth/register",
                 "response_types_supported": ["code"],
-                "grant_types_supported": ["authorization_code"],
+                "grant_types_supported": ["authorization_code", "refresh_token"],
                 "code_challenge_methods_supported": ["S256"],
                 "token_endpoint_auth_methods_supported": ["none"],
                 "scopes_supported": [SCOPE],
@@ -253,14 +388,14 @@ def mount_oauth_routes(app: Any, settings: Any) -> OAuthStore:
             token_endpoint_auth_method=str(body.get("token_endpoint_auth_method") or "none"),
             client_name=str(body.get("client_name") or ""),
         )
-        store.clients[client_id] = client
+        store.save_client(client)
         return JSONResponse(
             {
                 "client_id": client_id,
                 "client_id_issued_at": int(time.time()),
                 "redirect_uris": uris,
                 "token_endpoint_auth_method": "none",
-                "grant_types": ["authorization_code"],
+                "grant_types": ["authorization_code", "refresh_token"],
                 "response_types": ["code"],
                 "client_name": client.client_name,
             },
@@ -351,6 +486,34 @@ def mount_oauth_routes(app: Any, settings: Any) -> OAuthStore:
     async def token(request: Request) -> Response:
         data = await _read_form(request)
         grant_type = str(data.get("grant_type") or "").strip()
+        client_id = str(data.get("client_id") or "").strip()
+        resource = str(data.get("resource") or "").strip() or resource_url(settings)
+
+        if grant_type == "refresh_token":
+            refresh = str(data.get("refresh_token") or "").strip()
+            if not refresh or not client_id:
+                return JSONResponse(
+                    {"error": "invalid_request", "error_description": "refresh_token and client_id required"},
+                    status_code=400,
+                )
+            if client_id not in store.clients:
+                return JSONResponse(
+                    {"error": "invalid_client", "error_description": "unknown client_id"},
+                    status_code=400,
+                )
+            store.purge_expired()
+            entry = store.consume_refresh(refresh)
+            if entry is None or entry.client_id != client_id:
+                return JSONResponse({"error": "invalid_grant"}, status_code=400)
+            # Rotate refresh token (OAuth 2.1); ChatGPT stores the new one.
+            return _token_response(
+                settings,
+                store,
+                client_id=client_id,
+                scope=entry.scope,
+                resource=entry.resource or resource,
+            )
+
         if grant_type != "authorization_code":
             return JSONResponse(
                 {"error": "unsupported_grant_type"},
@@ -358,9 +521,7 @@ def mount_oauth_routes(app: Any, settings: Any) -> OAuthStore:
             )
         code = str(data.get("code") or "").strip()
         redirect_uri = str(data.get("redirect_uri") or "").strip()
-        client_id = str(data.get("client_id") or "").strip()
         code_verifier = str(data.get("code_verifier") or "").strip()
-        resource = str(data.get("resource") or "").strip() or resource_url(settings)
 
         store.purge_expired()
         entry = store.codes.pop(code, None)
@@ -373,14 +534,12 @@ def mount_oauth_routes(app: Any, settings: Any) -> OAuthStore:
         if resource != entry.resource and resource != resource_url(settings):
             return JSONResponse({"error": "invalid_target"}, status_code=400)
 
-        access = mint_access_token(settings, scope=entry.scope or SCOPE)
-        return JSONResponse(
-            {
-                "access_token": access,
-                "token_type": ACCESS_TOKEN_TYPE,
-                "expires_in": TOKEN_TTL_S,
-                "scope": entry.scope or SCOPE,
-            }
+        return _token_response(
+            settings,
+            store,
+            client_id=client_id,
+            scope=entry.scope or SCOPE,
+            resource=entry.resource or resource,
         )
 
     app.router.routes.append(
