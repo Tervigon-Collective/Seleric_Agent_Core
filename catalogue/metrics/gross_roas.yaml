@@ -2,26 +2,28 @@ id: gross_roas
 display_name: Gross ROAS
 category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_gross_roas (the SSOT metric); this legacy metric stays queryable for one release.
-  Gross ROAS = gross sales (attributed at placement) ÷ ad spend (D-09). Grain: brand_day_channel_ad. Date axis: placement
-  only. date_axis=order_date (default, orders placed in the period) or event_date (outcomes on the day they happen). Redefined
-  in semantic v3 (D-09; D-31; D-01; D-02; D-02a; D-02b; D-03; D-03a…): the id is kept, the number may change.'
+description: 'Gross Sales earned per rupee of ad spend, from our own attribution. The platform-reported
+  ROAS is not used. Formula: gross_sales / ad_spend. Date: mixed: order date over ad day. GST: as gross_sales
+  and ad_spend. Shopify: By channel, only meta and google have ad spend. Amazon: Amazon Ads spend sits
+  on channel amazon. Excludes: platform-reported sales (D-76). Grain: brand_day_channel. Date axis: native
+  (one hybrid axis, D-07). P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon;
+  D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_gross_roas (the SSOT metric); this legacy metric stays queryable for one release.
-    Gross ROAS = gross sales (attributed at placement) ÷ ad spend (D-09).'
+  human_readable: 'Gross Sales earned per rupee of ad spend, from our own attribution. The platform-reported
+    ROAS is not used. Formula: gross_sales / ad_spend. Date: mixed: order date over ad day. GST: as gross_sales
+    and ad_spend. Shopify: By channel, only meta and google have ad spend. Amazon: Amazon Ads spend sits
+    on channel amazon. Excludes: platform-reported sales (D-76).'
   authoritative_source: cube
-  depends_on:
-  - gross_sales
-  - ad_spend
+  depends_on: []
 cube_mapping:
-  view: finance
-  measure: finance.gross_roas
+  view: ssot_pnl
+  measure: ssot_pnl.gross_roas
 aggregation: ratio
 ratio_components:
   numerator: gross_sales
   denominator: ad_spend
 unit: ratio
-grain: brand_day_channel_ad
+grain: brand_day_channel
 data_owner: Finance
 access_policy:
   roles_allowed:
@@ -30,16 +32,14 @@ access_policy:
   - growth_lead
   scopes:
   - metrics:read
-version: 3.0.0
+version: 4.0.0
 replaces:
 - gross_roas_all_channels
 - pnl_gross_roas
-date_axis: placement_only
-date_axis_dimensions:
-  order_date: finance.order_date
-  event_date: finance.event_date
+date_axis: native
 decision_ids:
 - D-09
 - D-31
+- D-244
 direction_bad: down
 agent_domain: performance

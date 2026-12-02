@@ -1,14 +1,15 @@
 id: ssot_sale_units
-display_name: SSOT sale units
+display_name: Sale units
 category: finance
 status: approved
-description: 'Units without the exchange channel. Formula: units, exchange channel removed. Date: order date (IST). GST: not
-  applicable. Shopify: Channel exchange is left out. Amazon: Included. Excludes: exchange channel. Grain: brand_day_channel.
-  Date axis: native (one hybrid axis, D-07). SSOT P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon;
-  D-104).'
+description: 'Units without the exchange channel. Formula: units, exchange channel removed. Date: order
+  date (IST). GST: not applicable. Shopify: Channel exchange is left out. Amazon: Included. Excludes:
+  exchange channel. Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). SSOT P&L view
+  over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
 formula:
-  human_readable: 'Units without the exchange channel. Formula: units, exchange channel removed. Date: order date (IST). GST:
-    not applicable. Shopify: Channel exchange is left out. Amazon: Included. Excludes: exchange channel.'
+  human_readable: 'Units without the exchange channel. Formula: units, exchange channel removed. Date:
+    order date (IST). GST: not applicable. Shopify: Channel exchange is left out. Amazon: Included. Excludes:
+    exchange channel.'
   authoritative_source: cube
   depends_on: []
 cube_mapping:

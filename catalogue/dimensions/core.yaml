@@ -778,7 +778,7 @@ dimensions:
   - commerce event type
 - id: finance_channel
   display_name: Finance Channel
-  description: 'P&L channel the traffic rolls up to: meta, google, whatsapp, organic, unattributed.'
+  description: 'P&L channel the traffic rolls up to: meta, google, whatsapp, organic, unattributed. On the business P&L (ssot_pnl) this is the same as channel.'
   is_time: false
   views:
     commerce: commerce.finance_channel
@@ -796,6 +796,8 @@ dimensions:
     returns: returns.finance_channel
     payments: payments.finance_channel
     finance: finance.finance_channel
+    ssot_pnl: ssot_pnl.channel
+    ssot_ad_pnl: ssot_ad_pnl.channel
   aliases: []
   allowed_values:
   - meta

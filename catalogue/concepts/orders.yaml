@@ -1,6 +1,6 @@
 id: orders
 display_name: Orders
-one_liner: Orders placed (commerce placement cohort), by order date.
+one_liner: Orders placed on the business P&L (every qualifying order counts once).
 aliases:
 - orders
 - order count

@@ -1,22 +1,36 @@
 id: orders
 display_name: Orders
-category: commerce
+category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_orders (the SSOT metric); this legacy metric stays queryable for one release. Sale
-  orders placed. Exchange replacements, zero-value and test orders are not sales (D-01 / D-08). Grain: order. Date axis: placement
-  only. date_axis=order_date (default, orders placed in the period) or event_date (outcomes on the day they happen). Redefined
-  in semantic v3 (D-01; D-08; D-08a): the id is kept, the number may change.'
+description: 'Number of orders placed. Every order counts once, whatever happened to it later: exchange
+  replacements, returned, RTO, cancelled and unpaid orders all count. Zero-value reship drafts are not
+  orders. Formula: count of distinct orders with at least one qualifying line. Date: order date (IST).
+  GST: not applicable. Shopify: An order counts if it is not a test order and has at least one line that
+  is not a gift card. Draft orders count (order_kind draft) EXCEPT zero-value reship drafts (revenue-adjustment
+  orders, D-120), which are not orders: Oct 1-29 gives 1,159, equal to GSTR-1 and the Dashboard KPI. Amazon:
+  Every row of the Amazon order P&L (fct_amazon_sp_order_pnl), cancelled orders included, on the purchase
+  date. Includes: exchange replacements, returned, RTO, cancelled, unpaid, draft. Excludes: test orders,
+  gift-card-only orders, zero-value reship drafts (revenue-adjustment orders). Grain: brand_day_channel.
+  Date axis: native (one hybrid axis, D-07). P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon,
+  channel amazon; D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_orders (the SSOT metric); this legacy metric stays queryable for one release.
-    Sale orders placed. Exchange replacements, zero-value and test orders are not sales (D-01 / D-08).'
+  human_readable: 'Number of orders placed. Every order counts once, whatever happened to it later: exchange
+    replacements, returned, RTO, cancelled and unpaid orders all count. Zero-value reship drafts are not
+    orders. Formula: count of distinct orders with at least one qualifying line. Date: order date (IST).
+    GST: not applicable. Shopify: An order counts if it is not a test order and has at least one line
+    that is not a gift card. Draft orders count (order_kind draft) EXCEPT zero-value reship drafts (revenue-adjustment
+    orders, D-120), which are not orders: Oct 1-29 gives 1,159, equal to GSTR-1 and the Dashboard KPI.
+    Amazon: Every row of the Amazon order P&L (fct_amazon_sp_order_pnl), cancelled orders included, on
+    the purchase date. Includes: exchange replacements, returned, RTO, cancelled, unpaid, draft. Excludes:
+    test orders, gift-card-only orders, zero-value reship drafts (revenue-adjustment orders).'
   authoritative_source: cube
   depends_on: []
 cube_mapping:
-  view: commerce
-  measure: commerce.orders
+  view: ssot_pnl
+  measure: ssot_pnl.orders
 aggregation: additive
 unit: count
-grain: order
+grain: brand_day_channel
 data_owner: Commerce Ops
 access_policy:
   roles_allowed:
@@ -27,17 +41,15 @@ access_policy:
   - ops
   scopes:
   - metrics:read
-version: 2.0.0
+version: 3.0.0
 replaces:
 - ad_channel_orders
 - attributed_orders
 - total_orders
-date_axis: placement_only
-date_axis_dimensions:
-  order_date: commerce.order_date
-  event_date: commerce.event_date
+date_axis: native
 decision_ids:
 - D-01
 - D-08
 - D-08a
+- D-244
 direction_bad: down

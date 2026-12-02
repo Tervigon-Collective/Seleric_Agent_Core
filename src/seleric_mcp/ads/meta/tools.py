@@ -8,9 +8,10 @@ kill-switch / idempotency / validate_only / audit uniformly. Every write needs a
 confirmation_token minted by its own preview call.
 
 Credentials are resolved per call from Postgres ``core.brand_envs`` via
-``ctx.meta_creds`` — the caller selects a tenant with ``account_id`` (act_ form)
-or ``brand_id``. The resolved access token + api_version are threaded into each
-Graph API call; tokens are never part of the idempotency payload or logs.
+``ctx.meta_creds`` — the caller must select a tenant with ``account_id`` (act_ form)
+or ``brand_id`` (Seleric Agent always passes ``brand_id``). The resolved access
+token + api_version are threaded into each Graph API call; tokens are never part
+of the idempotency payload or logs.
 """
 
 # NOTE: no `from __future__ import annotations` here — this module defines
@@ -150,13 +151,13 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         )
 
     @mcp.tool()
-    async def meta_accounts_get(account_id: str) -> dict:
+    async def meta_accounts_get(account_id: str, brand_id: str | None = None) -> dict:
         """meta.accounts.get — one ad account's details (GET /{account_id}).
-        account_id is the act_ form, e.g. act_123456."""
-        log_call("meta_accounts_get", account_id=account_id)
+        account_id is the act_ form, e.g. act_123456. Pass brand_id to select the tenant."""
+        log_call("meta_accounts_get", account_id=account_id, brand_id=brand_id)
 
         async def action() -> dict:
-            cred = await _cred(account_id=account_id)
+            cred = await _cred(account_id=account_id, brand_id=brand_id)
             data = await ctx.meta_ads.get(
                 account_id, {"fields": _ACCOUNT_FIELDS},
                 access_token=cred.access_token, api_version=cred.api_version,
@@ -172,17 +173,18 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
     @mcp.tool()
     async def meta_campaigns_list(
         account_id: str,
+        brand_id: str | None = None,
         status: list[str] | None = None,
         limit: int = 100,
         after: str | None = None,
     ) -> dict:
         """meta.campaigns.list — campaigns under an account (GET
         /{account_id}/campaigns). Optional `status` filters (ACTIVE/PAUSED/...).
-        Read-only; returns {data, paging.after}."""
-        log_call("meta_campaigns_list", account_id=account_id)
+        Pass brand_id to select the tenant. Read-only; returns {data, paging.after}."""
+        log_call("meta_campaigns_list", account_id=account_id, brand_id=brand_id)
 
         async def action() -> dict:
-            cred = await _cred(account_id=account_id)
+            cred = await _cred(account_id=account_id, brand_id=brand_id)
             params: dict = {"fields": _CAMPAIGN_FIELDS}
             if status:
                 params["effective_status"] = json.dumps(status)

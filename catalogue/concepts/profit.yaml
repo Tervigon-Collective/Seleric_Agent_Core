@@ -75,10 +75,8 @@ resolves:
     basis: gross
     scope: product
   metric: product_contribution_margin
-disambiguation: 'contribution = net sales − net COGS (before ad spend; v1 called it gross_profit). gross = gross
-  sales − gross COGS − ad spend (the Attribution Overview Gross Profit tile). scope=product (by product / variant
-  / SKU): net = product_net_profit (the order P&L spread over the order''s lines, minus the ad spend allocated to
-  the product — products sum to the P&L before unallocated spend), contribution = product_contribution_margin; gross
-  stays line-level product_gross_profit.
+disambiguation: 'Default net profit = net_profit on the business P&L (net sales − net COGS − ad spend). contribution
+  = contribution_before_ads when asked before ads; gross = gross_profit on the same P&L. scope=product stays on the
+  product views. Prefer plain names (net_profit); do not ask for "ssot_" ids.
 
   '

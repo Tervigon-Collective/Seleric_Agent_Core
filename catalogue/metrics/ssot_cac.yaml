@@ -1,19 +1,20 @@
 id: ssot_cac
-display_name: SSOT CAC
+display_name: CAC
 category: finance
 status: approved
-description: 'Cost to win one new customer: Shopify ad spend (Meta + Google) per new customer. Formula: shopify_ad_spend /
-  new_customers. Date: mixed: ad day over order date. GST: as ad_spend. Shopify: As formula (D-71, D-18). Amazon: Outside.
-  Excludes: Amazon Ads, exchange. Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). SSOT P&L view over
-  gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
+description: 'Cost to win one new customer: Shopify ad spend (Meta + Google) per new customer. Formula:
+  shopify_ad_spend / new_customers. Date: mixed: ad day over order date. GST: as ad_spend. Shopify: As
+  formula (D-71, D-18). Amazon: Outside. Excludes: Amazon Ads, exchange. Grain: brand_day_channel. Date
+  axis: native (one hybrid axis, D-07). SSOT P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon,
+  channel amazon; D-104).'
 formula:
-  human_readable: 'Cost to win one new customer: Shopify ad spend (Meta + Google) per new customer. Formula: shopify_ad_spend
-    / new_customers. Date: mixed: ad day over order date. GST: as ad_spend. Shopify: As formula (D-71, D-18). Amazon: Outside.
-    Excludes: Amazon Ads, exchange.'
+  human_readable: 'Cost to win one new customer: Shopify ad spend (Meta + Google) per new customer. Formula:
+    shopify_ad_spend / new_customers. Date: mixed: ad day over order date. GST: as ad_spend. Shopify:
+    As formula (D-71, D-18). Amazon: Outside. Excludes: Amazon Ads, exchange.'
   authoritative_source: cube
   depends_on:
   - ssot_shopify_ad_spend
-  - ssot_new_customers
+  - new_customers
 cube_mapping:
   view: ssot_pnl
   measure: ssot_pnl.cac

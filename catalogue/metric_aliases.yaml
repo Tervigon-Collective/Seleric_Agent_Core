@@ -132,14 +132,14 @@ metric_aliases:
 - id: product_pnl_ad_spend
   metric: product_order_ad_spend
   date_axis: event_date
-  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date cohort); this
-    measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
+  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date
+    cohort); this measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
   reason: 'event-date id (D-28): the base metric on date_axis=event_date'
 - id: product_pnl_be_roas
   metric: product_be_roas
   date_axis: event_date
-  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date cohort); this
-    measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
+  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date
+    cohort); this measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
   reason: 'event-date id (D-28): the base metric on date_axis=event_date'
 - id: product_pnl_cancel_revenue
   metric: product_order_cancel_revenue
@@ -168,8 +168,8 @@ metric_aliases:
 - id: product_pnl_mer
   metric: product_mer
   date_axis: event_date
-  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date cohort); this
-    measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
+  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date
+    cohort); this measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
   reason: 'event-date id (D-28): the base metric on date_axis=event_date'
 - id: product_pnl_net_cogs
   metric: product_order_net_cogs
@@ -178,20 +178,20 @@ metric_aliases:
 - id: product_pnl_net_margin_pct
   metric: product_net_margin_pct
   date_axis: event_date
-  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date cohort); this
-    measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
+  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date
+    cohort); this measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
   reason: 'event-date id (D-28): the base metric on date_axis=event_date'
 - id: product_pnl_net_profit
   metric: product_net_profit
   date_axis: event_date
-  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date cohort); this
-    measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
+  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date
+    cohort); this measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
   reason: 'event-date id (D-28): the base metric on date_axis=event_date'
 - id: product_pnl_net_roas
   metric: product_net_roas
   date_axis: event_date
-  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date cohort); this
-    measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
+  refused: 'allocated product-ad family (D-19o, D-27, D-34): use date_axis=order_date (the order-date
+    cohort); this measure has no event-date meaning; the event-date id answered before v3 (D-34 / D-31)'
   reason: 'event-date id (D-28): the base metric on date_axis=event_date'
 - id: product_pnl_net_sales
   metric: product_order_net_sales
@@ -244,3 +244,45 @@ metric_aliases:
 - id: product_return_revenue
   metric: product_order_return_revenue
   reason: same measure as product_order_return_revenue in v3 (product_profit.return_revenue)
+- id: ssot_net_sales
+  metric: net_sales
+  reason: internal id; prefer net_sales (business P&L is the default)
+- id: ssot_gross_sales
+  metric: gross_sales
+  reason: internal id; prefer gross_sales (business P&L is the default)
+- id: ssot_orders
+  metric: orders
+  reason: internal id; prefer orders (business P&L is the default)
+- id: ssot_net_profit
+  metric: net_profit
+  reason: internal id; prefer net_profit (business P&L is the default)
+- id: ssot_net_cogs
+  metric: net_cogs
+  reason: internal id; prefer net_cogs (business P&L is the default)
+- id: ssot_gross_profit
+  metric: gross_profit
+  reason: internal id; prefer gross_profit (business P&L is the default)
+- id: ssot_discounts
+  metric: discounts
+  reason: internal id; prefer discounts (business P&L is the default)
+- id: ssot_aov
+  metric: aov
+  reason: internal id; prefer aov (business P&L is the default)
+- id: ssot_gross_roas
+  metric: gross_roas
+  reason: internal id; prefer gross_roas (business P&L is the default)
+- id: ssot_net_roas
+  metric: net_roas
+  reason: internal id; prefer net_roas (business P&L is the default)
+- id: ssot_cost_per_order
+  metric: cost_per_order
+  reason: internal id; prefer cost_per_order (business P&L is the default)
+- id: ssot_return_rate
+  metric: return_rate
+  reason: internal id; prefer return_rate (business P&L is the default)
+- id: ssot_rto_cost
+  metric: rto_cost
+  reason: internal id; prefer rto_cost (business P&L is the default)
+- id: ssot_new_customers
+  metric: new_customers
+  reason: internal id; prefer new_customers (business P&L is the default)

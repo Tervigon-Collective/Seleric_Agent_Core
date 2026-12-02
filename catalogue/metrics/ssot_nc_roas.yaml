@@ -1,17 +1,18 @@
 id: ssot_nc_roas
-display_name: SSOT new-customer ROAS
+display_name: New-customer ROAS
 category: finance
 status: approved
-description: 'New-customer ROAS: Gross Sales of first orders of new customers per rupee of Shopify ad spend. Formula: new_customer_gross_sales
-  / shopify_ad_spend. Date: mixed: order date over ad day. GST: as gross_sales and ad_spend. Shopify: As formula. Amazon:
-  Amazon is outside (no customer identity, Amazon ad spend left out). Excludes: returning customers, Amazon. Grain: brand_day_channel.
-  Date axis: native (one hybrid axis, D-07). SSOT P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon;
+description: 'New-customer ROAS: Gross Sales of first orders of new customers per rupee of Shopify ad
+  spend. Formula: new_customer_gross_sales / shopify_ad_spend. Date: mixed: order date over ad day. GST:
+  as gross_sales and ad_spend. Shopify: As formula. Amazon: Amazon is outside (no customer identity, Amazon
+  ad spend left out). Excludes: returning customers, Amazon. Grain: brand_day_channel. Date axis: native
+  (one hybrid axis, D-07). SSOT P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon;
   D-104).'
 formula:
-  human_readable: 'New-customer ROAS: Gross Sales of first orders of new customers per rupee of Shopify ad spend. Formula:
-    new_customer_gross_sales / shopify_ad_spend. Date: mixed: order date over ad day. GST: as gross_sales and ad_spend. Shopify:
-    As formula. Amazon: Amazon is outside (no customer identity, Amazon ad spend left out). Excludes: returning customers,
-    Amazon.'
+  human_readable: 'New-customer ROAS: Gross Sales of first orders of new customers per rupee of Shopify
+    ad spend. Formula: new_customer_gross_sales / shopify_ad_spend. Date: mixed: order date over ad day.
+    GST: as gross_sales and ad_spend. Shopify: As formula. Amazon: Amazon is outside (no customer identity,
+    Amazon ad spend left out). Excludes: returning customers, Amazon.'
   authoritative_source: cube
   depends_on:
   - ssot_new_customer_gross_sales

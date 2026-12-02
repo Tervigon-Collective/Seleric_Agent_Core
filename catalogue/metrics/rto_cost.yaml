@@ -2,23 +2,29 @@ id: rto_cost
 display_name: RTO cost
 category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_rto_cost (the SSOT metric); this legacy metric stays queryable for one release.
-  Reverse shipping cost of RTOs and returns (gold rto_cost); back-filled for legacy RTOs (D-11c). Grain: brand_day_channel_ad.
-  Date axis: switchable. date_axis=order_date (default, orders placed in the period) or event_date (outcomes on the day they
-  happen). Redefined in semantic v3 (D-03; D-11c; D-11d; D-01; D-02; D-02a; D-02b; D-03a…): the id is kept, the number may
-  change. Also answers the ids: pnl_rto_cost.'
+description: 'Courier cost of the return leg: reverse shipping on returns and RTO, whatever their status,
+  on the day of the return event. Formula: sum of reverse shipping cost of return events. Date: return
+  event date (IST): the day the return is closed / the RTO completes. GST: no GST (a cost). Shopify: int_finance_return_events.rto_cost
+  for return-class lines (any status, open or closed); ops app costing reverse shipping. Amazon: 0 (Amazon
+  return shipping is in its fees). Includes: open and closed returns, RTO. Excludes: outbound courier.
+  Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). P&L view over gold.fct_ssot_pnl_daily
+  (Shopify and Amazon, channel amazon; D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_rto_cost (the SSOT metric); this legacy metric stays queryable for one release.
-    Reverse shipping cost of RTOs and returns (gold rto_cost); back-filled for legacy RTOs (D-11c).'
+  human_readable: 'Courier cost of the return leg: reverse shipping on returns and RTO, whatever their
+    status, on the day of the return event. Formula: sum of reverse shipping cost of return events. Date:
+    return event date (IST): the day the return is closed / the RTO completes. GST: no GST (a cost). Shopify:
+    int_finance_return_events.rto_cost for return-class lines (any status, open or closed); ops app costing
+    reverse shipping. Amazon: 0 (Amazon return shipping is in its fees). Includes: open and closed returns,
+    RTO. Excludes: outbound courier.'
   authoritative_source: cube
   depends_on: []
 cube_mapping:
-  view: finance
-  measure: finance.rto_cost
+  view: ssot_pnl
+  measure: ssot_pnl.rto_cost
 aggregation: additive
 unit: INR
 currency_default: INR
-grain: brand_day_channel_ad
+grain: brand_day_channel
 data_owner: Finance
 access_policy:
   roles_allowed:
@@ -29,13 +35,11 @@ access_policy:
   - ops
   scopes:
   - metrics:read
-version: 3.0.0
+version: 4.0.0
 replaces: []
-date_axis: switchable
-date_axis_dimensions:
-  order_date: finance.order_date
-  event_date: finance.event_date
+date_axis: native
 decision_ids:
 - D-03
 - D-11c
 - D-11d
+- D-244

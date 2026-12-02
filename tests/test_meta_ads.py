@@ -583,6 +583,7 @@ def _cred_settings(**over):
         meta_cred_cache_ttl_seconds=300, meta_access_token="", meta_app_secret="",
         meta_api_version="v21.0", pg_dsn="", pg_host="h", pg_port="5432",
         pg_dbname="db", pg_user="u", pg_password="p", pg_schema="core", pg_connect_timeout=8,
+        default_brand_id="20",
     )
     base.update(over)
     return types.SimpleNamespace(**base)
@@ -656,6 +657,7 @@ def _g_settings(**over):
         google_login_customer_id="", google_api_version="v18",
         google_cred_cache_ttl_seconds=300, pg_dsn="", pg_host="h", pg_port="5432",
         pg_dbname="db", pg_user="u", pg_password="p", pg_schema="core", pg_connect_timeout=8,
+        default_brand_id="20",
     )
     base.update(over)
     return types.SimpleNamespace(**base)

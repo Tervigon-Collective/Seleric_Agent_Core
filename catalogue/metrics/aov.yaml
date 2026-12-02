@@ -1,28 +1,30 @@
 id: aov
 display_name: AOV
-category: commerce
+category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_aov (the SSOT metric); this legacy metric stays queryable for one release. Average
-  order value incl. GST = total sales ÷ orders (D-02b). Grain: order. Date axis: placement only. date_axis=order_date (default,
-  orders placed in the period) or event_date (outcomes on the day they happen). Redefined in semantic v3 (D-02b; D-31; D-01;
-  D-08; D-08a; D-09a; D-10): the id is kept, the number may change.'
+description: 'Average order value: Gross Sales per sale order, exchange replacements left out of both.
+  Formula: sale_gross_sales / sale_orders. Date: order date (IST). GST: as gross_sales. Shopify: Exchange
+  channel out of numerator and denominator. Amazon: Amazon counts in the business total (cancelled Amazon
+  orders are in the denominator); filter sales_platform for one platform. Excludes: exchange. Grain: brand_day_channel.
+  Date axis: native (one hybrid axis, D-07). P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon,
+  channel amazon; D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_aov (the SSOT metric); this legacy metric stays queryable for one release.
-    Average order value incl. GST = total sales ÷ orders (D-02b).'
+  human_readable: 'Average order value: Gross Sales per sale order, exchange replacements left out of
+    both. Formula: sale_gross_sales / sale_orders. Date: order date (IST). GST: as gross_sales. Shopify:
+    Exchange channel out of numerator and denominator. Amazon: Amazon counts in the business total (cancelled
+    Amazon orders are in the denominator); filter sales_platform for one platform. Excludes: exchange.'
   authoritative_source: cube
-  depends_on:
-  - total_sales
-  - orders
+  depends_on: []
 cube_mapping:
-  view: commerce
-  measure: commerce.aov
+  view: ssot_pnl
+  measure: ssot_pnl.aov
 aggregation: ratio
 ratio_components:
   numerator: total_sales
   denominator: orders
 unit: INR
 currency_default: INR
-grain: order
+grain: brand_day_channel
 data_owner: Commerce Ops
 access_policy:
   roles_allowed:
@@ -33,12 +35,10 @@ access_policy:
   - ops
   scopes:
   - metrics:read
-version: 2.0.0
+version: 3.0.0
 replaces: []
-date_axis: placement_only
-date_axis_dimensions:
-  order_date: commerce.order_date
-  event_date: commerce.event_date
+date_axis: native
 decision_ids:
 - D-02b
 - D-31
+- D-244

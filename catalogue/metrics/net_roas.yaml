@@ -2,27 +2,26 @@ id: net_roas
 display_name: Net ROAS
 category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_net_roas (the SSOT metric); this legacy metric stays queryable for one release.
-  Net ROAS = contribution before ads ÷ ad spend. NULL when net sales <= 0; labelled on the event axis (D-31). Grain: brand_day_channel_ad.
-  Date axis: switchable. date_axis=order_date (default, orders placed in the period) or event_date (outcomes on the day they
-  happen). Redefined in semantic v3 (D-31; D-09; D-01; D-02; D-02a; D-02b; D-03; D-03a…): the id is kept, the number may change.
-  Also answers the ids: pnl_net_roas.'
+description: 'Contribution before ads (Net Sales - Net COGS) earned per rupee of ad spend. 1.00 means
+  ads exactly pay for themselves before overheads. Formula: contribution_before_ads / ad_spend. Date:
+  mixed. GST: ex-GST. Shopify: As formula. Amazon: As formula. Grain: brand_day_channel. Date axis: native
+  (one hybrid axis, D-07). P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon;
+  D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_net_roas (the SSOT metric); this legacy metric stays queryable for one release.
-    Net ROAS = contribution before ads ÷ ad spend. NULL when net sales <= 0; labelled on the event axis (D-31).'
+  human_readable: 'Contribution before ads (Net Sales - Net COGS) earned per rupee of ad spend. 1.00 means
+    ads exactly pay for themselves before overheads. Formula: contribution_before_ads / ad_spend. Date:
+    mixed. GST: ex-GST. Shopify: As formula. Amazon: As formula.'
   authoritative_source: cube
-  depends_on:
-  - contribution_margin
-  - ad_spend
+  depends_on: []
 cube_mapping:
-  view: finance
-  measure: finance.net_roas
+  view: ssot_pnl
+  measure: ssot_pnl.net_roas
 aggregation: ratio
 ratio_components:
   numerator: contribution_margin
   denominator: ad_spend
 unit: ratio
-grain: brand_day_channel_ad
+grain: brand_day_channel
 data_owner: Finance
 access_policy:
   roles_allowed:
@@ -33,15 +32,13 @@ access_policy:
   - ops
   scopes:
   - metrics:read
-version: 3.0.0
+version: 4.0.0
 replaces: []
-date_axis: switchable
-date_axis_dimensions:
-  order_date: finance.order_date
-  event_date: finance.event_date
+date_axis: native
 ratio_contract: labelled_null_when_net_sales_nonpositive
 decision_ids:
 - D-31
 - D-09
+- D-244
 direction_bad: down
 agent_domain: performance

@@ -1,23 +1,28 @@
 id: gross_sales
 display_name: Gross sales
-category: commerce
+category: finance
 status: certified
-description: 'DEPRECATED (D-111): use ssot_gross_sales (the SSOT metric); this legacy metric stays queryable for one release.
-  Gross sales ex-GST at placement, after discounts (D-09a). Same figure as finance.gross_sales. Grain: order. Date axis: placement
-  only. date_axis=order_date (default, orders placed in the period) or event_date (outcomes on the day they happen). Redefined
-  in semantic v3 (D-09a; D-02b; D-01; D-08; D-08a; D-10): the id is kept, the number may change.'
+description: 'Everything customers were charged before discounts and before any return or cancel: product
+  value before discount plus shipping charged. Formula: product_net + discounts + shipping_charged. Date:
+  order date (IST). GST: ex-GST for product, discount and shipping (shipping GST removed, D-109). Shopify:
+  Sum of the three Shopify columns. Amazon: Order total / 1.18 (shipping inside). Excludes: returns, cancels.
+  Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). P&L view over gold.fct_ssot_pnl_daily
+  (Shopify and Amazon, channel amazon; D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-111): use ssot_gross_sales (the SSOT metric); this legacy metric stays queryable for one
-    release. Gross sales ex-GST at placement, after discounts (D-09a). Same figure as finance.gross_sales.'
+  human_readable: 'Everything customers were charged before discounts and before any return or cancel:
+    product value before discount plus shipping charged. Formula: product_net + discounts + shipping_charged.
+    Date: order date (IST). GST: ex-GST for product, discount and shipping (shipping GST removed, D-109).
+    Shopify: Sum of the three Shopify columns. Amazon: Order total / 1.18 (shipping inside). Excludes:
+    returns, cancels.'
   authoritative_source: cube
   depends_on: []
 cube_mapping:
-  view: commerce
-  measure: commerce.gross_sales
+  view: ssot_pnl
+  measure: ssot_pnl.gross_sales
 aggregation: additive
 unit: INR
 currency_default: INR
-grain: order
+grain: brand_day_channel
 data_owner: Commerce Ops
 access_policy:
   roles_allowed:
@@ -28,14 +33,12 @@ access_policy:
   - ops
   scopes:
   - metrics:read
-version: 2.0.0
+version: 3.0.0
 replaces:
 - gross_sales_all_channels
-date_axis: placement_only
-date_axis_dimensions:
-  order_date: commerce.order_date
-  event_date: commerce.event_date
+date_axis: native
 decision_ids:
 - D-09a
 - D-02b
+- D-244
 direction_bad: down

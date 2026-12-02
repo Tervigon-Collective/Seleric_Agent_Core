@@ -2,32 +2,25 @@ id: gross_profit
 display_name: Gross profit
 category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_gross_profit (the SSOT metric); this legacy metric stays queryable for one release.
-  Gross profit = gross sales − gross COGS − ad spend. Grain: brand_day_channel_ad. Date axis: placement only. date_axis=order_date
-  (default, orders placed in the period) or event_date (outcomes on the day they happen). Redefined in semantic v3 (D-09a;
-  D-03; D-01; D-02; D-02a; D-02b; D-03a; D-05…): the id is kept, the number may change.'
+description: 'What the placed orders earn after gross COGS and ad spend, before returns, cancels and cost
+  reversals. Formula: gross_sales - placed_cogs - ad_spend. Date: mixed (D-07). GST: ex-GST. Shopify:
+  As formula. Amazon: As formula. Excludes: returns, cancels, RTO cost, product-cost credit, fee reversals,
+  settlement adjustments. Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). P&L view
+  over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_gross_profit (the SSOT metric); this legacy metric stays queryable for one
-    release. Gross profit = gross sales − gross COGS − ad spend.'
+  human_readable: 'What the placed orders earn after gross COGS and ad spend, before returns, cancels
+    and cost reversals. Formula: gross_sales - placed_cogs - ad_spend. Date: mixed (D-07). GST: ex-GST.
+    Shopify: As formula. Amazon: As formula. Excludes: returns, cancels, RTO cost, product-cost credit,
+    fee reversals, settlement adjustments.'
   authoritative_source: cube
-  depends_on:
-  - order_pnl_gross_sales
-  - gross_cogs
-  - order_pnl_ad_spend
-  composition:
-  - metric: order_pnl_gross_sales
-    sign: 1
-  - metric: gross_cogs
-    sign: -1
-  - metric: order_pnl_ad_spend
-    sign: -1
+  depends_on: []
 cube_mapping:
-  view: finance
-  measure: finance.gross_profit
+  view: ssot_pnl
+  measure: ssot_pnl.gross_profit
 aggregation: additive
 unit: INR
 currency_default: INR
-grain: brand_day_channel_ad
+grain: brand_day_channel
 data_owner: Growth / Attribution
 access_policy:
   roles_allowed:
@@ -37,14 +30,12 @@ access_policy:
   - growth_lead
   scopes:
   - metrics:read
-version: 3.0.0
+version: 4.0.0
 replaces:
 - channel_gross_profit
 - pnl_gross_profit
-date_axis: placement_only
-date_axis_dimensions:
-  order_date: finance.order_date
-  event_date: finance.event_date
+date_axis: native
 decision_ids:
 - D-09a
 - D-03
+- D-244

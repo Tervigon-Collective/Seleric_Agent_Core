@@ -2,27 +2,26 @@ id: cost_per_order
 display_name: Cost per order (CPA)
 category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_cost_per_order (the SSOT metric); this legacy metric stays queryable for one release.
-  Cost per order = ad spend ÷ orders placed (D-31). Grain: brand_day_channel_ad. Date axis: placement only. date_axis=order_date
-  (default, orders placed in the period) or event_date (outcomes on the day they happen). Redefined in semantic v3 (D-31;
-  D-01; D-02; D-02a; D-02b; D-03; D-03a; D-05…): the id is kept, the number may change.'
+description: 'Ad spend per sale order (exchange replacements not counted). Formula: ad_spend / sale_orders.
+  Date: mixed. GST: as ad_spend. Shopify: Exchange out of the denominator. Amazon: Included. Excludes:
+  exchange. Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). P&L view over gold.fct_ssot_pnl_daily
+  (Shopify and Amazon, channel amazon; D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_cost_per_order (the SSOT metric); this legacy metric stays queryable for one
-    release. Cost per order = ad spend ÷ orders placed (D-31).'
+  human_readable: 'Ad spend per sale order (exchange replacements not counted). Formula: ad_spend / sale_orders.
+    Date: mixed. GST: as ad_spend. Shopify: Exchange out of the denominator. Amazon: Included. Excludes:
+    exchange.'
   authoritative_source: cube
-  depends_on:
-  - ad_spend
-  - channel_orders
+  depends_on: []
 cube_mapping:
-  view: finance
-  measure: finance.cost_per_order
+  view: ssot_pnl
+  measure: ssot_pnl.cost_per_order
 aggregation: ratio
 ratio_components:
   numerator: ad_spend
   denominator: channel_orders
 unit: INR
 currency_default: INR
-grain: brand_day_channel_ad
+grain: brand_day_channel
 data_owner: Finance
 access_policy:
   roles_allowed:
@@ -33,11 +32,9 @@ access_policy:
   - ops
   scopes:
   - metrics:read
-version: 2.0.0
+version: 3.0.0
 replaces: []
-date_axis: placement_only
-date_axis_dimensions:
-  order_date: finance.order_date
-  event_date: finance.event_date
+date_axis: native
 decision_ids:
 - D-31
+- D-244

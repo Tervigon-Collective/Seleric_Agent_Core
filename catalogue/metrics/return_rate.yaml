@@ -2,26 +2,27 @@ id: return_rate
 display_name: Return rate
 category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_return_rate (the SSOT metric); this legacy metric stays queryable for one release.
-  Return rate = orders later returned ÷ orders placed. Cohort-only: refused on event_date (D-31); use order_date. Grain: brand_day_channel_ad.
-  Date axis: cohort only. Order-date cohort only (refuses event_date). Redefined in semantic v3 (D-31; D-01; D-02; D-02a;
-  D-02b; D-03; D-03a; D-05…): the id is kept, the number may change.'
+description: 'Share of sales value that came back as closed returns / RTO in the same window. Use windows
+  of 7+ days: returns close days after the sale. Formula: returns_closed / gross_sales. Date: returns
+  on return date over sales on order date. GST: as gross_sales. Shopify: As formula. Amazon: Amazon refunds
+  on the refund-paid date. Excludes: open returns. Grain: brand_day_channel. Date axis: native (one hybrid
+  axis, D-07). P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_return_rate (the SSOT metric); this legacy metric stays queryable for one
-    release. Return rate = orders later returned ÷ orders placed. Cohort-only: refused on event_date (D-31); use order_date.'
+  human_readable: 'Share of sales value that came back as closed returns / RTO in the same window. Use
+    windows of 7+ days: returns close days after the sale. Formula: returns_closed / gross_sales. Date:
+    returns on return date over sales on order date. GST: as gross_sales. Shopify: As formula. Amazon:
+    Amazon refunds on the refund-paid date. Excludes: open returns.'
   authoritative_source: cube
-  depends_on:
-  - channel_returned_orders
-  - channel_orders
+  depends_on: []
 cube_mapping:
-  view: finance
-  measure: finance.return_rate
+  view: ssot_pnl
+  measure: ssot_pnl.return_rate
 aggregation: ratio
 ratio_components:
   numerator: channel_returned_orders
   denominator: channel_orders
 unit: ratio
-grain: brand_day_channel_ad
+grain: brand_day_channel
 data_owner: Finance
 access_policy:
   roles_allowed:
@@ -32,9 +33,11 @@ access_policy:
   - ops
   scopes:
   - metrics:read
-version: 2.0.0
+version: 3.0.0
 replaces: []
-date_axis: cohort_only
-date_axis_refusal: 'cohort-defined rate (D-31): use date_axis=order_date; this measure has no event-date meaning'
+date_axis: native
+date_axis_refusal: 'cohort-defined rate (D-31): use date_axis=order_date; this measure has no event-date
+  meaning'
 decision_ids:
 - D-31
+- D-244

@@ -52,9 +52,9 @@ terms:
   canonical_id: product_net_revenue
 - term: most profitable product
   canonical_id: product_gross_profit
-  definition: 'Rupee gross profit per product (product_gross_profit): rank desc for most profitable, asc for loss-making.
-    For efficiency use product_gross_margin_pct (0–100 scale). Products with unmaintained cost book 0 COGS and look
-    inflated — check cost_coverage_pct.'
+  definition: 'Rupee gross profit per product (product_gross_profit): rank desc for most profitable, asc
+    for loss-making. For efficiency use product_gross_margin_pct (0–100 scale). Products with unmaintained
+    cost book 0 COGS and look inflated — check cost_coverage_pct.'
 - term: loss making product
   canonical_id: product_gross_profit
 - term: loss making products
@@ -73,8 +73,9 @@ terms:
   definition: Average selling price = product_net_revenue ÷ units_sold; query both and divide.
 - term: best selling product
   canonical_id: null
-  definition: Ambiguous — "best" can mean highest units_sold, product_net_revenue, or product_gross_profit. Resolve
-    from context (default to units_sold for "best selling"); clarify only when the business meaning materially changes.
+  definition: Ambiguous — "best" can mean highest units_sold, product_net_revenue, or product_gross_profit.
+    Resolve from context (default to units_sold for "best selling"); clarify only when the business meaning
+    materially changes.
 - term: gross sales
   canonical_id: gross_sales
   definition: Defaults to All-channels Gross Sales. Shopify-only → gross_sales.
@@ -111,7 +112,8 @@ terms:
   canonical_id: returned_or_cancelled_orders
 - term: return / cancel rev
   canonical_id: return_cancel_revenue
-  definition: Defaults to All-channels Return/Cancel Revenue (ex-GST) — the dashboard card. Shopify-only → return_cancel_revenue.
+  definition: Defaults to All-channels Return/Cancel Revenue (ex-GST) — the dashboard card. Shopify-only
+    → return_cancel_revenue.
 - term: return / cancel revenue
   canonical_id: return_cancel_revenue
 - term: return cancel revenue
@@ -136,11 +138,11 @@ terms:
   canonical_id: ssot_returns_closed
 - term: returns
   canonical_id: ssot_returns_closed
-  definition: 'P&L Returns card (owner choice 2026-11-07): ssot_returns_closed = closed returns + completed RTO, Shopify
-    + Amazon, ex-GST, on the day the return closes (return date only). Returns counted against the ORDER date (orders placed
-    in the period) are return_revenue with date_axis=order_date: Shopify customer returns only, no RTO, no Amazon - say so.
-    Order counts: returned_orders. Geo / COD breakdowns: return_revenue or returned_orders with shipping_region. Exchanges
-    are not returns (D-01).'
+  definition: 'P&L Returns card (owner choice 2026-11-07): ssot_returns_closed = closed returns + completed
+    RTO, Shopify + Amazon, ex-GST, on the day the return closes (return date only). Returns counted against
+    the ORDER date (orders placed in the period) are return_revenue with date_axis=order_date: Shopify
+    customer returns only, no RTO, no Amazon - say so. Order counts: returned_orders. Geo / COD breakdowns:
+    return_revenue or returned_orders with shipping_region. Exchanges are not returns (D-01).'
 - term: revenue lost to returns
   canonical_id: return_cancel_revenue
 - term: cancelled
@@ -168,8 +170,8 @@ terms:
   canonical_id: net_profit
 - term: net profit
   canonical_id: net_profit
-  definition: Defaults to All-channels Net Profit (Historical / P&L). For Shopify-only use net_profit (Net Sales
-    − Net COGS − Meta+Google spend).
+  definition: Defaults to All-channels Net Profit (Historical / P&L). For Shopify-only use net_profit
+    (Net Sales − Net COGS − Meta+Google spend).
 - term: net profit (shopify-only)
   canonical_id: net_profit
 - term: shopify only net profit
@@ -229,8 +231,8 @@ terms:
   canonical_id: net_cogs
 - term: operating cost
   canonical_id: net_cogs
-  definition: On the P&L Metrics page this means Total Operating Cost (= Shopify Net COGS). For Shopify-only say
-    "shopify only total operating cost". For the non-product breakdown only, use metric operating_cost.
+  definition: On the P&L Metrics page this means Total Operating Cost (= Shopify Net COGS). For Shopify-only
+    say "shopify only total operating cost". For the non-product breakdown only, use metric operating_cost.
 - term: packaging cost
   canonical_id: packaging_cost
 - term: shipping cost
@@ -252,13 +254,15 @@ terms:
 - term: gross margin %
   canonical_id: contribution_margin_pct
 - term: gross profit
-  canonical_id: ssot_gross_profit
-  definition: 'Gross profit is the SSOT metric (D-194): Gross Sales - Gross COGS - Ad Spend, before returns, cancels and cost reversals.
-    Net Sales - Net COGS before ads is a different metric, contribution before ads (ssot_contribution_before_ads). Channel names
-    still use gross_profit (the Attribution Overview tile, same formula).'
+  canonical_id: gross_profit
+  definition: 'Gross profit is the SSOT metric (D-194): Gross Sales - Gross COGS - Ad Spend, before returns,
+    cancels and cost reversals. Net Sales - Net COGS before ads is a different metric, contribution before
+    ads (ssot_contribution_before_ads). Channel names still use gross_profit (the Attribution Overview
+    tile, same formula).'
 - term: contribution before ads
   canonical_id: ssot_contribution_before_ads
-  definition: 'Net Sales - Net COGS, before ad spend (what gross profit meant before D-194). SSOT metric contribution_before_ads.'
+  definition: Net Sales - Net COGS, before ad spend (what gross profit meant before D-194). SSOT metric
+    contribution_before_ads.
 - term: contribution profit before ads
   canonical_id: ssot_contribution_before_ads
 - term: profit before ads
@@ -317,8 +321,8 @@ terms:
   canonical_id: mer
 - term: ROAS
   canonical_id: net_roas
-  definition: Defaults to All-channels Net ROAS. Shopify-only → net_roas. Platform-reported Meta/Google ROAS is
-    not certified.
+  definition: Defaults to All-channels Net ROAS. Shopify-only → net_roas. Platform-reported Meta/Google
+    ROAS is not certified.
 - term: net ROAS
   canonical_id: net_roas
 - term: net roas
@@ -331,7 +335,8 @@ terms:
   canonical_id: net_roas
 - term: gross ROAS
   canonical_id: gross_roas
-  definition: Defaults to All-channels Gross ROAS (Shopify gross / total ad spend). For Shopify-only use gross_roas.
+  definition: Defaults to All-channels Gross ROAS (Shopify gross / total ad spend). For Shopify-only use
+    gross_roas.
 - term: gross roas
   canonical_id: gross_roas
   definition: Defaults to All-channels. Prefer gross_roas when the question says Shopify only.
@@ -363,8 +368,9 @@ terms:
   canonical_id: net_roas
 - term: LTV:CAC
   canonical_id: ltv_cac_ratio
-  definition: Period first-order AOV / CAC for first-time attributed customers. Use ltv_cac.ltv_cac_ratio — not
-    customer_ltv. Revenue arm matches net_sales for is_new_customer=1 (dashboard net, incl. unpaid COD).
+  definition: Period first-order AOV / CAC for first-time attributed customers. Use ltv_cac.ltv_cac_ratio
+    — not customer_ltv. Revenue arm matches net_sales for is_new_customer=1 (dashboard net, incl. unpaid
+    COD).
 - term: ltv cac
   canonical_id: ltv_cac_ratio
 - term: ltv to cac
@@ -375,8 +381,8 @@ terms:
   canonical_id: cac
 - term: LTV
   canonical_id: ltv
-  definition: Period new-customer first-order AOV (new_customer_revenue / new_customers), not lifetime customer_ltv.avg_ltv.
-    Same dashboard net basis as net_sales for new customers (incl. unpaid COD).
+  definition: Period new-customer first-order AOV (new_customer_revenue / new_customers), not lifetime
+    customer_ltv.avg_ltv. Same dashboard net basis as net_sales for new customers (incl. unpaid COD).
 - term: first-order AOV
   canonical_id: ltv
   definition: Alias for the Historical LTV card — new-customer first-order AOV.
@@ -424,8 +430,8 @@ terms:
     finance_channel: google
 - term: ad spend
   canonical_id: ad_spend
-  definition: Defaults to Total Ad Spend (all platforms) = Total Performance Marketing (Meta+Google). For Meta-only
-    / Google-only say that platform. For Shopify Historical card (Meta+Google) use ad_spend.
+  definition: Defaults to Total Ad Spend (all platforms) = Total Performance Marketing (Meta+Google).
+    For Meta-only / Google-only say that platform. For Shopify Historical card (Meta+Google) use ad_spend.
 - term: total ad spend
   canonical_id: ad_spend
 - term: total ad spend (all platforms)
@@ -442,8 +448,8 @@ terms:
   canonical_id: ad_spend
 - term: marketing & sales
   canonical_id: ad_spend
-  definition: P&L Marketing & Sales section total = Total Ad Spend (all platforms) = Total Performance Marketing
-    (Meta+Google).
+  definition: P&L Marketing & Sales section total = Total Ad Spend (all platforms) = Total Performance
+    Marketing (Meta+Google).
 - term: total performance marketing
   canonical_id: ad_spend
 - term: performance marketing
@@ -608,8 +614,8 @@ terms:
     ad_platform: google
 - term: meta purchases
   canonical_id: null
-  definition: Platform-reported Meta purchases are non-canonical (attribution boundary). Not queryable on the certified
-    serve surface.
+  definition: Platform-reported Meta purchases are non-canonical (attribution boundary). Not queryable
+    on the certified serve surface.
 - term: meta CPA
   canonical_id: null
   definition: Platform-reported Meta CPA — not certified in PaidMedia V1.
@@ -621,15 +627,15 @@ terms:
   definition: Not catalogued in the current commerce/product metric set.
 - term: attributed revenue
   canonical_id: net_sales
-  definition: First-party attributed net revenue (ex-GST) from order_attribution. Not commerce Total/Net Sales and
-    not platform-reported Meta purchase value.
+  definition: First-party attributed net revenue (ex-GST) from order_attribution. Not commerce Total/Net
+    Sales and not platform-reported Meta purchase value.
 - term: attributed net revenue
   canonical_id: net_sales
 - term: attributed sales
   canonical_id: net_sales
-  definition: All-channel last-touch net revenue (order_attribution oracle). For per-campaign/ adset/ad economics
-    use pnl_net_sales / pnl_mer on ad_channel_pnl (cross-platform, sliced by channel); for the Meta Attribution
-    Overview "Net Sales" card use pnl_net_sales. These do not reconcile with net_sales.
+  definition: All-channel last-touch net revenue (order_attribution oracle). For per-campaign/ adset/ad
+    economics use pnl_net_sales / pnl_mer on ad_channel_pnl (cross-platform, sliced by channel); for the
+    Meta Attribution Overview "Net Sales" card use pnl_net_sales. These do not reconcile with net_sales.
 - term: attr sales
   canonical_id: net_sales
 - term: attr revenue
@@ -656,15 +662,15 @@ terms:
   canonical_id: order_value_incl_tax
 - term: attributed orders
   canonical_id: orders
-  definition: All-channel last-touch order count (order_attribution oracle), one row per order. For orders per campaign/adset/ad
-    use orders on ad_channel_pnl (cross-platform, sliced by channel). Use orders for all-channel or order-level
-    breakdowns (city / payment / new-vs-repeat).
+  definition: All-channel last-touch order count (order_attribution oracle), one row per order. For orders
+    per campaign/adset/ad use orders on ad_channel_pnl (cross-platform, sliced by channel). Use orders
+    for all-channel or order-level breakdowns (city / payment / new-vs-repeat).
 - term: attr orders
   canonical_id: orders
 - term: attribution orders
   canonical_id: orders
-  definition: All-channel last-touch order count (order_attribution). For orders per campaign/adset/ad (cross-platform)
-    use orders on ad_channel_pnl.
+  definition: All-channel last-touch order count (order_attribution). For orders per campaign/adset/ad
+    (cross-platform) use orders on ad_channel_pnl.
 - term: last-touch orders
   canonical_id: orders
 - term: attributed aov
@@ -681,8 +687,8 @@ terms:
   canonical_id: new_customers
 - term: meta attribution sales
   canonical_id: net_sales
-  definition: Meta Attribution Analysis Overview Net Sales (channel-day, channel_pnl). For cross-platform ad-grain
-    spend/ROAS/profit use the ad_channel_* metrics.
+  definition: Meta Attribution Analysis Overview Net Sales (channel-day, channel_pnl). For cross-platform
+    ad-grain spend/ROAS/profit use the ad_channel_* metrics.
   filter:
     finance_channel: meta
 - term: meta attribution net sales
@@ -706,17 +712,20 @@ terms:
 - term: channel sales
   canonical_id: net_sales
   canonical_dimension_id: channel
-  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis: pnl_net_sales
-    grouped by channel. For sales of orders placed in the window by source use net_sales grouped by lt_platform.'
+  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis:
+    pnl_net_sales grouped by channel. For sales of orders placed in the window by source use net_sales
+    grouped by lt_platform.'
 - term: channel revenue
   canonical_id: net_sales
   canonical_dimension_id: channel
-  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis: pnl_net_sales
-    grouped by channel. For sales of orders placed in the window by source use net_sales grouped by lt_platform.'
+  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis:
+    pnl_net_sales grouped by channel. For sales of orders placed in the window by source use net_sales
+    grouped by lt_platform.'
 - term: channel net revenue
   canonical_id: net_sales
-  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis: pnl_net_sales
-    grouped by channel. For sales of orders placed in the window by source use net_sales grouped by lt_platform.'
+  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis:
+    pnl_net_sales grouped by channel. For sales of orders placed in the window by source use net_sales
+    grouped by lt_platform.'
 - term: channel attribution sales
   canonical_id: net_sales
 - term: channel attribution daily sales
@@ -730,17 +739,20 @@ terms:
 - term: sales by channel
   canonical_id: net_sales
   canonical_dimension_id: channel
-  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis: pnl_net_sales
-    grouped by channel. For sales of orders placed in the window by source use net_sales grouped by lt_platform.'
+  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis:
+    pnl_net_sales grouped by channel. For sales of orders placed in the window by source use net_sales
+    grouped by lt_platform.'
 - term: revenue by channel
   canonical_id: net_sales
   canonical_dimension_id: channel
-  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis: pnl_net_sales
-    grouped by channel. For sales of orders placed in the window by source use net_sales grouped by lt_platform.'
+  definition: 'Net sales per channel (meta | google | organic | unattributed) on the channel-P&L basis:
+    pnl_net_sales grouped by channel. For sales of orders placed in the window by source use net_sales
+    grouped by lt_platform.'
 - term: by channel
   canonical_dimension_id: channel
-  definition: Grain language for dimension channel (ChannelAttribution closed set by default — see ontology grain_defaults).
-    Distinct from last-touch lt_channel. No measure is implied; resolve the dimension first.
+  definition: Grain language for dimension channel (ChannelAttribution closed set by default — see ontology
+    grain_defaults). Distinct from last-touch lt_channel. No measure is implied; resolve the dimension
+    first.
 - term: channel wise
   canonical_dimension_id: channel
   definition: Grain language for dimension channel. Not a measure shortcut. Distinct from lt_channel (last-touch
@@ -757,12 +769,12 @@ terms:
     — not net_sales.
 - term: meta google attribution breakdown
   canonical_id: null
-  definition: Meta/Google Attribution Analysis Overview — use meta_attribution_* and google_attribution_* metrics,
-    not net_sales.
+  definition: Meta/Google Attribution Analysis Overview — use meta_attribution_* and google_attribution_*
+    metrics, not net_sales.
 - term: product views
   canonical_id: product_view_events
-  definition: Snowplow product_view events (PDP views) on WebAnalytics.EventStream — counts events, not sessions
-    (pdp_sessions on SessionFunnel counts sessions).
+  definition: Snowplow product_view events (PDP views) on WebAnalytics.EventStream — counts events, not
+    sessions (pdp_sessions on SessionFunnel counts sessions).
 - term: pdp views
   canonical_id: product_view_events
 - term: add to carts
@@ -803,8 +815,8 @@ terms:
   definition: Not catalogued in the current commerce/product metric set.
 - term: google conversions
   canonical_id: null
-  definition: Platform-reported Google conversions are non-canonical on the certified serve surface. Use clicks
-    / ctr for delivery.
+  definition: Platform-reported Google conversions are non-canonical on the certified serve surface. Use
+    clicks / ctr for delivery.
 - term: google conversion value
   canonical_id: null
   definition: Platform-reported Google conversion value — not certified in PaidMedia V1.
@@ -813,7 +825,8 @@ terms:
   definition: Platform-reported Google CPA — not certified in PaidMedia V1.
 - term: total sales
   canonical_id: total_sales
-  definition: Total Sales across all served channels (Shopify, incl. GST). For Shopify-only say "shopify total sales".
+  definition: Total Sales across all served channels (Shopify, incl. GST). For Shopify-only say "shopify
+    total sales".
 - term: total sales (including gst)
   canonical_id: total_sales
 - term: total sales including gst
@@ -871,31 +884,33 @@ terms:
 - term: online payment
   canonical_id: prepaid_orders
 - term: payment mix
-  definition: Break down Shopify orders by payment_bucket (online, cod, paytm card machine, manual) using total_sales,
-    orders, net_sales, or product_net_revenue with dimension payment_bucket.
+  definition: Break down Shopify orders by payment_bucket (online, cod, paytm card machine, manual) using
+    total_sales, orders, net_sales, or product_net_revenue with dimension payment_bucket.
 - term: sales by payment method
-  definition: Use total_sales or net_sales with dimension payment_method or payment_bucket on commerce_orders (Shopify-only).
-    For gateway-level detail use payment_gateway.
+  definition: Use total_sales or net_sales with dimension payment_method or payment_bucket on commerce_orders
+    (Shopify-only). For gateway-level detail use payment_gateway.
 - term: sales by state
   canonical_id: total_sales
-  definition: 'Break down total_sales (and/or orders) with dimension shipping_region (alias state/province) — never
-    Cube members like sales_all_channels.total_sales. For "with order count" request BOTH total_sales and orders
-    in one metrics_query; expect composed multi-view parts — narrate separately, do not join. Shopify-only: total_sales
-    + orders on the same view. City → shipping_city. Geo values are uppercased (MAHARASHTRA).'
+  definition: 'Break down total_sales (and/or orders) with dimension shipping_region (alias state/province)
+    — never Cube members like sales_all_channels.total_sales. For "with order count" request BOTH total_sales
+    and orders in one metrics_query; expect composed multi-view parts — narrate separately, do not join.
+    Shopify-only: total_sales + orders on the same view. City → shipping_city. Geo values are uppercased
+    (MAHARASHTRA).'
 - term: sales by city
   canonical_id: total_sales
-  definition: Use total_sales / orders (or Shopify total_sales / orders) with dimension shipping_city. Same composed-parts
-    rule as sales by state when both all-channel metrics are requested.
+  definition: Use total_sales / orders (or Shopify total_sales / orders) with dimension shipping_city.
+    Same composed-parts rule as sales by state when both all-channel metrics are requested.
 - term: orders by pincode
   canonical_id: orders
   definition: Use orders or commerce event metrics with dimension shipping_pincode (Shopify shipping zip).
 - term: cancels by payment type
   canonical_id: cancel_revenue
-  definition: Use cancelled_orders or cancel_revenue with payment_bucket or is_cod on commerce_orders (event_date
-    axis).
+  definition: Use cancelled_orders or cancel_revenue with payment_bucket or is_cod on commerce_orders
+    (event_date axis).
 - term: returns by payment type
   canonical_id: return_revenue
-  definition: Use returned_orders or return_revenue with payment_bucket on commerce_orders (event_date axis).
+  definition: Use returned_orders or return_revenue with payment_bucket on commerce_orders (event_date
+    axis).
 - term: returns by payment
   canonical_id: return_revenue
 - term: return revenue by COD
@@ -917,9 +932,9 @@ terms:
   canonical_id: product_return_revenue
 - term: top returned products
   canonical_id: returned_units
-  definition: 'SEM-01 canonical: rank product_title (or sku / variant_title) by returned_units desc, with product_return_revenue
-    as the value column. Order-grain return metrics (returned_orders, return_revenue, return_revenue) cannot be
-    broken down by product.'
+  definition: 'SEM-01 canonical: rank product_title (or sku / variant_title) by returned_units desc, with
+    product_return_revenue as the value column. Order-grain return metrics (returned_orders, return_revenue,
+    return_revenue) cannot be broken down by product.'
 - term: most returned products
   canonical_id: returned_units
 - term: returned products
@@ -948,8 +963,8 @@ terms:
   canonical_id: sessions
 - term: spend on product
   definition: Use product_total_ad_spend (all), product_meta_ad_spend, product_google_ad_spend, and product_other_ad_spend
-    with dimension product_title or sku. Pair with product_net_revenue for product ROAS. Allocation is directional
-    (campaign spend shared across SKUs on attributed orders).
+    with dimension product_title or sku. Pair with product_net_revenue for product ROAS. Allocation is
+    directional (campaign spend shared across SKUs on attributed orders).
 - term: new customer orders
   canonical_id: new_customers
 - term: product orders
@@ -982,17 +997,19 @@ terms:
     ad_platform: meta
 - term: ad performance
   canonical_id: mer
-  definition: Cross-platform ad performance = ad_channel_pnl sliced by channel (meta/google). Report ad_spend, pnl_mer,
-    pnl_net_profit, orders together — never one platform alone. Drill channel → campaign → adset → ad (adset/ad
-    Meta-deep; Google to campaign). Platform-specific creative/video/hourly detail → meta_ad_performance / google_ad_performance.
+  definition: Cross-platform ad performance = ad_channel_pnl sliced by channel (meta/google). Report ad_spend,
+    pnl_mer, pnl_net_profit, orders together — never one platform alone. Drill channel → campaign → adset
+    → ad (adset/ad Meta-deep; Google to campaign). Platform-specific creative/video/hourly detail → meta_ad_performance
+    / google_ad_performance.
 - term: how are my ads doing
   canonical_id: mer
-  definition: Cross-platform ad performance. Default to ad_spend + pnl_mer + pnl_net_profit by channel (Meta and
-    Google both).
+  definition: Cross-platform ad performance. Default to ad_spend + pnl_mer + pnl_net_profit by channel
+    (Meta and Google both).
 - term: paid media
   canonical_id: null
   definition: Paid-media performance across Meta + Google. For economics (spend/ROAS/profit by platform/campaign)
-    use the ad_channel_* metrics on ad_channel_pnl; for platform delivery detail use meta_ad_performance / google_ad_performance.
+    use the ad_channel_* metrics on ad_channel_pnl; for platform delivery detail use meta_ad_performance
+    / google_ad_performance.
 - term: advertising
   canonical_id: null
   definition: Ad performance across platforms — see "ad performance" (ad_channel_* on ad_channel_pnl).
@@ -1084,8 +1101,8 @@ terms:
     finance_channel: google
 - term: meta roas
   canonical_id: mer
-  definition: Meta ROAS = pnl_mer filtered channel=meta (first-party net sales ÷ Meta spend). Not Meta Ads Manager
-    reported ROAS.
+  definition: Meta ROAS = pnl_mer filtered channel=meta (first-party net sales ÷ Meta spend). Not Meta
+    Ads Manager reported ROAS.
   filter:
     finance_channel: meta
 - term: facebook roas
@@ -1167,11 +1184,17 @@ terms:
 - term: visits
   canonical_id: sessions
 - term: exchange orders
-  canonical_id: ssot_orders
-  definition: 'Replacement (exchange) orders are the SSOT P&L rows with sub_channel = exchange (D-232); each sits under the channel of its parent order. Filter sub_channel = exchange on ssot_pnl; for one parent add channel (meta, google, ...).'
+  canonical_id: orders
+  definition: Replacement (exchange) orders are the SSOT P&L rows with sub_channel = exchange (D-232);
+    each sits under the channel of its parent order. Filter sub_channel = exchange on ssot_pnl; for one
+    parent add channel (meta, google, ...).
 - term: meta exchange
-  canonical_id: ssot_orders
-  definition: 'Meta - exchange: replacement orders whose parent order came from Meta (D-232): ssot_pnl with channel = meta and sub_channel = exchange. Any SSOT P&L metric can be sliced the same way; exchange orders carry no ad spend.'
+  canonical_id: orders
+  definition: 'Meta - exchange: replacement orders whose parent order came from Meta (D-232): ssot_pnl
+    with channel = meta and sub_channel = exchange. Any SSOT P&L metric can be sliced the same way; exchange
+    orders carry no ad spend.'
 - term: google exchange
-  canonical_id: ssot_orders
-  definition: 'Google - exchange: replacement orders whose parent order came from Google (D-232): ssot_pnl with channel = google and sub_channel = exchange. Any SSOT P&L metric can be sliced the same way; exchange orders carry no ad spend.'
+  canonical_id: orders
+  definition: 'Google - exchange: replacement orders whose parent order came from Google (D-232): ssot_pnl
+    with channel = google and sub_channel = exchange. Any SSOT P&L metric can be sliced the same way;
+    exchange orders carry no ad spend.'

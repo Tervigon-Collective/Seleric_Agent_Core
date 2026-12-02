@@ -33,13 +33,13 @@ services:
       # dev mode off needs a Cube Store for the query queue / cache (no pre-aggregations are defined, D-42); own instance so v2 and v3 never share a cache
       CUBEJS_CUBESTORE_HOST: cubestore-v3
       CUBEJS_CUBESTORE_PORT: "3030"
+      CUBEJS_DB_HOST: seleric-db-tunnel
+      CUBEJS_DB_PORT: "8123"
     depends_on:
       - cubestore-v3
     ports:
       - "127.0.0.1:${CUBE_V3_HOST_PORT:-4003}:4000"
       - "127.0.0.1:${CUBE_V3_SQL_PORT:-15433}:15432"
-    extra_hosts:
-      - "clickhouse.seleric.com:72.61.228.168"
 
   mcp:
     build: .
@@ -52,6 +52,8 @@ services:
       - .env
     environment:
       CUBE_API_URL: http://cube-v3:4000
+      PGHOST: seleric-db-tunnel
+      PGPORT: "5432"
       # Semantic SQL: Postgres-protocol SQL API on cube-v3:15432 (checkSqlAuth in cube_v3.js; user brand_<id> scopes the brand).
       CUBE_SQL_DSN: postgresql://user:password@cube-v3:15432/cube
       SELERIC_MCP_DB: /data/seleric_mcp.db

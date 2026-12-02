@@ -2,33 +2,27 @@ id: net_cogs
 display_name: Net COGS
 category: finance
 status: certified
-description: 'DEPRECATED (D-118): use ssot_net_cogs (the SSOT metric); this legacy metric stays queryable for one release.
-  Net COGS = product cost + operating cost + exchange cost, net of returns. Grain: brand_day_channel_ad. Date axis: switchable.
-  date_axis=order_date (default, orders placed in the period) or event_date (outcomes on the day they happen). Redefined in
-  semantic v3 (D-03; D-03a; D-01; D-02; D-02a; D-02b; D-05; D-06…): the id is kept, the number may change. Also answers the
-  ids: pnl_net_cogs.'
+description: 'Cost of goods after returns: Gross COGS plus the return courier cost, minus the product
+  cost won back and the Amazon fees given back. Formula: placed_cogs + rto_cost - product_cost_credit
+  - fee_reversal. Date: mixed on purpose (D-07): placed costs on order date, return-leg items on their
+  event dates. GST: no GST (a cost). Shopify: fee_reversal is 0. Amazon: Fees given back reduce the cost.
+  Excludes: ad spend. Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). P&L view over
+  gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
 formula:
-  human_readable: 'DEPRECATED (D-118): use ssot_net_cogs (the SSOT metric); this legacy metric stays queryable for one release.
-    Net COGS = product cost + operating cost + exchange cost, net of returns.'
+  human_readable: 'Cost of goods after returns: Gross COGS plus the return courier cost, minus the product
+    cost won back and the Amazon fees given back. Formula: placed_cogs + rto_cost - product_cost_credit
+    - fee_reversal. Date: mixed on purpose (D-07): placed costs on order date, return-leg items on their
+    event dates. GST: no GST (a cost). Shopify: fee_reversal is 0. Amazon: Fees given back reduce the
+    cost. Excludes: ad spend.'
   authoritative_source: cube
-  depends_on:
-  - product_cost
-  - operating_cost
-  - exchange_cost
-  composition:
-  - metric: product_cost
-    sign: 1
-  - metric: operating_cost
-    sign: 1
-  - metric: exchange_cost
-    sign: 1
+  depends_on: []
 cube_mapping:
-  view: finance
-  measure: finance.net_cogs
+  view: ssot_pnl
+  measure: ssot_pnl.net_cogs
 aggregation: additive
 unit: INR
 currency_default: INR
-grain: brand_day_channel_ad
+grain: brand_day_channel
 data_owner: Finance
 access_policy:
   roles_allowed:
@@ -39,12 +33,10 @@ access_policy:
   - ops
   scopes:
   - metrics:read
-version: 3.0.0
+version: 4.0.0
 replaces: []
-date_axis: switchable
-date_axis_dimensions:
-  order_date: finance.order_date
-  event_date: finance.event_date
+date_axis: native
 decision_ids:
 - D-03
 - D-03a
+- D-244
