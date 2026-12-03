@@ -109,3 +109,7 @@ if __name__ == "__main__":
     contracts = load_dataset_contracts()
     for name, c in contracts.items():
         print(f"{name}: status={c.certification_status}, grain={c.declared_keys}, bindings={c.physical_bindings}")
+
+def load_objectives() -> dict:
+    """catalogue_src/objectives.yaml: goals, agent objectives and planning policy (served by catalogue_get_objectives)."""
+    return yaml.safe_load((DATASETS.parent / "objectives.yaml").read_text())

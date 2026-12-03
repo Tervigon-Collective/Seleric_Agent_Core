@@ -39,6 +39,7 @@ from ..catalogue_service.loader import load_catalogue
 from ..catalogue_service.value_index import ValueIndex
 from ..catalogue_service.service import CatalogueService
 from ..config import Settings
+from ..dataset_contracts import load_objectives
 from ..observability.audit import AuditLog
 from ..observability.logging import new_trace_id
 from ..semantic_layer.cube_client import CubeClient
@@ -819,6 +820,13 @@ def build_server(settings: Settings) -> FastMCP:
             if unknown:
                 return unknown
         return ctx.catalogue.get_ontology(effective)
+
+    @mcp.tool()
+    def catalogue_get_objectives() -> dict:
+        """Company goals, agent objectives with their metric and composite records, and planning policy, with the
+        version of the records. Definitions only: no metric values."""
+        _log_call("catalogue_get_objectives")
+        return load_objectives()
 
     @mcp.tool()
     def catalogue_related_metrics(metric_id: str, module: str | None = None) -> dict:

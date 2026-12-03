@@ -107,6 +107,7 @@ async def test_all_registered_tools_are_the_expected_set(built_server):
         "catalogue_get_metric",
         "catalogue_get_metrics",
         "catalogue_get_ontology",
+        "catalogue_get_objectives",
         "catalogue_related_metrics",
         "catalogue_list_dimensions",
         "catalogue_list_brands",
