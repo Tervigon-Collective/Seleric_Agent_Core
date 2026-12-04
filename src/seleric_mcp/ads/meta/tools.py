@@ -921,7 +921,7 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         meta_identities_list. contextual_multi_ads = {"enroll_status":
         "OPT_IN"|"OPT_OUT"} (multi-advertiser ads). degrees_of_freedom_spec =
         {"creative_features_spec": {<feature>: {"enroll_status": ...}}}, Meta's
-        automatic changes; features on this account's ads: standard_enhancements,
+        automatic changes, set one by one:
         adapt_to_placement, advantage_plus_creative, enhance_cta, image_animation,
         image_background_gen, image_brightness_and_contrast, image_templates,
         image_touchups, image_uncrop, inline_comment, media_type_automation,
@@ -982,7 +982,7 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         meta_identities_list. contextual_multi_ads = {"enroll_status":
         "OPT_IN"|"OPT_OUT"} (multi-advertiser ads). degrees_of_freedom_spec =
         {"creative_features_spec": {<feature>: {"enroll_status": ...}}}, Meta's
-        automatic changes; features on this account's ads: standard_enhancements,
+        automatic changes, set one by one:
         adapt_to_placement, advantage_plus_creative, enhance_cta, image_animation,
         image_background_gen, image_brightness_and_contrast, image_templates,
         image_touchups, image_uncrop, inline_comment, media_type_automation,
