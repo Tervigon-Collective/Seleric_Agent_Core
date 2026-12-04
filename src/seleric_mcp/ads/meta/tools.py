@@ -801,17 +801,18 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
 
     @mcp.tool()
     async def meta_identities_list(account_id: str, brand_id: str | None = None) -> dict:
-        """meta.identities.list — the Facebook Pages and Instagram accounts this
-        ad account can publish as. Read-only."""
+        """meta.identities.list — the Facebook Pages this ad account can publish
+        as, each with its linked Instagram account. Read-only."""
         log_call("meta_identities_list", account_id=account_id)
 
         async def action() -> dict:
             cred = await _cred(account_id=account_id, brand_id=brand_id)
-            auth = {"access_token": cred.access_token, "api_version": cred.api_version}
-            pages = await ctx.meta_ads.get(f"{account_id}/promote_pages", {"fields": "id,name", "limit": 50}, **auth)
-            instagram = await ctx.meta_ads.get(f"{account_id}/instagram_accounts", {"fields": "id,username", "limit": 50}, **auth)
-            return {"success": True, "platform": "meta", "operation": "identities.list",
-                    "data": {"pages": pages.get("data", []), "instagram_accounts": instagram.get("data", [])}}
+            data = await ctx.meta_ads.get(
+                f"{account_id}/promote_pages",
+                {"fields": "id,name,instagram_business_account{id,username}", "limit": 100},
+                access_token=cred.access_token, api_version=cred.api_version,
+            )
+            return {"success": True, "platform": "meta", "operation": "identities.list", "data": data.get("data", [])}
 
         return await env.execute_read(ctx, "meta_identities_list", "identities.list", action=action)
 
