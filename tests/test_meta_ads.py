@@ -396,6 +396,25 @@ async def test_asset_upload_allowed_without_owned_parent(db):
     assert res["status"] == "APPROVAL_REQUIRED"
 
 
+def test_creatives_carry_metas_own_fields():
+    from seleric_mcp.ads.meta import schemas as S
+
+    extras = {"headline": "H", "instagram_user_id": "178414", "url_tags": "a=b",
+              "contextual_multi_ads": {"enroll_status": "OPT_OUT"},
+              "degrees_of_freedom_spec": {"creative_features_spec": {"image_touchups": {"enroll_status": "OPT_OUT"}}}}
+    def sent(model):  # nested fields go to Graph as JSON text
+        return {k: json.loads(v) if v[:1] == "{" else v for k, v in model.to_params().items()}
+
+    image = sent(S.MetaCreativeImage(account_id="act_1", name="c", page_id="123456", image_hash="abc", **extras))
+    assert image["object_story_spec"]["instagram_user_id"] == "178414"
+    assert image["object_story_spec"]["link_data"]["name"] == "H" and image["contextual_multi_ads"] == {"enroll_status": "OPT_OUT"}
+    assert image["degrees_of_freedom_spec"] == extras["degrees_of_freedom_spec"] and image["url_tags"] == "a=b"
+    video = sent(S.MetaCreativeVideo(account_id="act_1", name="c", page_id="123456", video_id="12345", headline="H"))
+    assert video["object_story_spec"] == {"page_id": "123456", "video_data": {"video_id": "12345", "title": "H"}}
+    plain = sent(S.MetaCreativeImage(account_id="act_1", name="c", page_id="123456", image_hash="abc"))
+    assert plain == {"name": "c", "object_story_spec": {"page_id": "123456", "link_data": {"image_hash": "abc"}}}
+
+
 async def test_write_targets_all_opens_existing_entities(db):
     ctx, tool = _tools(db, targets="all")
     res = await tool("meta_ads_set_status")(ad_id="1234567", status="PAUSED", brand_id="20")
