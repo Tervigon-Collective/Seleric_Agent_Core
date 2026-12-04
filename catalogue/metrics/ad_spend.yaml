@@ -33,7 +33,6 @@ replaces:
 - meta_breakdown_spend
 - meta_spend
 - meta_spend_hourly
-- shopify_ad_spend
 - total_ad_spend
 date_axis: native
 bindings:

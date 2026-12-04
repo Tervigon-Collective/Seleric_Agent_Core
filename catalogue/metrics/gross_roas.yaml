@@ -6,7 +6,7 @@ description: 'Gross Sales earned per rupee of ad spend, from our own attribution
   ROAS is not used. Formula: gross_sales / ad_spend. Date: mixed: order date over ad day. GST: as gross_sales
   and ad_spend. Shopify: By channel, only meta and google have ad spend. Amazon: Amazon Ads spend sits
   on channel amazon. Excludes: platform-reported sales (D-76). Grain: brand_day_channel. Date axis: native
-  (one hybrid axis, D-07). P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon;
+  (one hybrid axis, D-07). P&L view over gold.fct_pnl_daily (Shopify and Amazon, channel amazon;
   D-104).'
 formula:
   human_readable: 'Gross Sales earned per rupee of ad spend, from our own attribution. The platform-reported
@@ -16,8 +16,8 @@ formula:
   authoritative_source: cube
   depends_on: []
 cube_mapping:
-  view: ssot_pnl
-  measure: ssot_pnl.gross_roas
+  view: pnl
+  measure: pnl.gross_roas
 aggregation: ratio
 ratio_components:
   numerator: gross_sales

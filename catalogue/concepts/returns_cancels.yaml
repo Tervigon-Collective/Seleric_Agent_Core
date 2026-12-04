@@ -80,7 +80,7 @@ resolves:
     action: return
     measure: revenue
     date: finance
-  metric: ssot_returns_closed
+  metric: returns_closed
 - when:
     action: return
     measure: revenue
@@ -101,7 +101,7 @@ resolves:
     action: cancel
     measure: orders
   metric: cancelled_orders
-disambiguation: 'Bare "returns" / "return revenue" is the P&L Returns card (ssot_returns_closed: closed returns + completed
+disambiguation: 'Bare "returns" / "return revenue" is the P&L Returns card (returns_closed: closed returns + completed
   RTO, Shopify + Amazon, on the day the return closes; owner choice 2026-11-07). Returns of the orders placed in the period
   (order date) are return_revenue: Shopify customer returns only, no RTO, no Amazon - say so in the answer.
 

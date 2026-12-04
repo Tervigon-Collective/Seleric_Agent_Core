@@ -6,7 +6,7 @@ description: 'What the placed orders earn after gross COGS and ad spend, before 
   reversals. Formula: gross_sales - placed_cogs - ad_spend. Date: mixed (D-07). GST: ex-GST. Shopify:
   As formula. Amazon: As formula. Excludes: returns, cancels, RTO cost, product-cost credit, fee reversals,
   settlement adjustments. Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). P&L view
-  over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
+  over gold.fct_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
 formula:
   human_readable: 'What the placed orders earn after gross COGS and ad spend, before returns, cancels
     and cost reversals. Formula: gross_sales - placed_cogs - ad_spend. Date: mixed (D-07). GST: ex-GST.
@@ -15,8 +15,8 @@ formula:
   authoritative_source: cube
   depends_on: []
 cube_mapping:
-  view: ssot_pnl
-  measure: ssot_pnl.gross_profit
+  view: pnl
+  measure: pnl.gross_profit
 aggregation: additive
 unit: INR
 currency_default: INR

@@ -82,7 +82,7 @@ dimensions:
     attribution_paths: attribution_paths.ad_id
     returns: returns.ad_id
     finance: finance.ad_id
-    ssot_ad_pnl: ssot_ad_pnl.ad_id
+    ad_pnl: ad_pnl.ad_id
   aliases: []
   coverage_note: 'Google Performance Max (about 74 % of Google spend) has no ad group / ad level: its rows stop
     at the campaign (device and network are available) and show no ad group or ad (L-03).'
@@ -117,7 +117,7 @@ dimensions:
     attribution_paths: attribution_paths.ad_name
     returns: returns.ad_name
     finance: finance.ad_name
-    ssot_ad_pnl: ssot_ad_pnl.ad_name
+    ad_pnl: ad_pnl.ad_name
   aliases: []
   stable_key: ad_id
   coverage_note: 'Google Performance Max (about 74 % of Google spend) has no ad group / ad level: its rows stop
@@ -191,7 +191,7 @@ dimensions:
     attribution_paths: attribution_paths.adset_id
     returns: returns.adset_id
     finance: finance.adset_id
-    ssot_ad_pnl: ssot_ad_pnl.adset_id
+    ad_pnl: ad_pnl.adset_id
   aliases: []
   coverage_note: 'Google Performance Max (about 74 % of Google spend) has no ad group / ad level: its rows stop
     at the campaign (device and network are available) and show no ad group or ad (L-03).'
@@ -214,7 +214,7 @@ dimensions:
     attribution_paths: attribution_paths.adset_name
     returns: returns.adset_name
     finance: finance.adset_name
-    ssot_ad_pnl: ssot_ad_pnl.adset_name
+    ad_pnl: ad_pnl.adset_name
   aliases: []
   stable_key: adset_id
   coverage_note: 'Google Performance Max (about 74 % of Google spend) has no ad group / ad level: its rows stop
@@ -377,7 +377,7 @@ dimensions:
     returns: returns.brand_id
     payments: payments.brand_id
     finance: finance.brand_id
-    ssot_pnl: ssot_pnl.brand_id
+    pnl: pnl.brand_id
     stock_movements: stock_movements.brand_id
     stock_levels: stock_levels.brand_id
     stock_layers: stock_layers.brand_id
@@ -387,7 +387,7 @@ dimensions:
     quality_checks: quality_checks.brand_id
     vendors: vendors.brand_id
     procurement_sampling: procurement_sampling.brand_id
-    ssot_ad_pnl: ssot_ad_pnl.brand_id
+    ad_pnl: ad_pnl.brand_id
   aliases: []
 - id: brand_name
   display_name: Brand Name
@@ -437,7 +437,7 @@ dimensions:
     returns: returns.campaign_id
     payments: payments.campaign_id
     finance: finance.campaign_id
-    ssot_ad_pnl: ssot_ad_pnl.campaign_id
+    ad_pnl: ad_pnl.campaign_id
   aliases: []
 - id: campaign_key
   display_name: Campaign Key
@@ -471,7 +471,7 @@ dimensions:
     returns: returns.campaign_name
     payments: payments.campaign_name
     finance: finance.campaign_name
-    ssot_ad_pnl: ssot_ad_pnl.campaign_name
+    ad_pnl: ad_pnl.campaign_name
   aliases:
   - by campaign
   - campaign-wise
@@ -573,8 +573,8 @@ dimensions:
     attribution_paths: attribution_paths.channel
     returns: returns.channel
     payments: payments.channel
-    ssot_pnl: ssot_pnl.channel
-    ssot_ad_pnl: ssot_ad_pnl.channel
+    pnl: pnl.channel
+    ad_pnl: ad_pnl.channel
   aliases: []
   family: channel
   family_rank: 0
@@ -778,7 +778,7 @@ dimensions:
   - commerce event type
 - id: finance_channel
   display_name: Finance Channel
-  description: 'P&L channel the traffic rolls up to: meta, google, whatsapp, organic, unattributed. On the business P&L (ssot_pnl) this is the same as channel.'
+  description: 'P&L channel the traffic rolls up to: meta, google, whatsapp, organic, unattributed. On the business P&L (pnl) this is the same as channel.'
   is_time: false
   views:
     commerce: commerce.finance_channel
@@ -796,8 +796,8 @@ dimensions:
     returns: returns.finance_channel
     payments: payments.finance_channel
     finance: finance.finance_channel
-    ssot_pnl: ssot_pnl.channel
-    ssot_ad_pnl: ssot_ad_pnl.channel
+    pnl: pnl.channel
+    ad_pnl: ad_pnl.channel
   aliases: []
   allowed_values:
   - meta
@@ -813,7 +813,7 @@ dimensions:
   is_time: false
   views:
     commerce: commerce.financial_status
-    ssot_pnl: ssot_pnl.financial_status
+    pnl: pnl.financial_status
   aliases:
   - payment status
   - financial status
@@ -1343,7 +1343,7 @@ dimensions:
   is_time: false
   views:
     commerce: commerce.order_status
-    ssot_pnl: ssot_pnl.order_status
+    pnl: pnl.order_status
   aliases:
   - status
   - order status
@@ -1352,7 +1352,7 @@ dimensions:
   description: "draft | regular. Shopify draft orders are draft. Amazon rows are regular. CURRENT state of the order (a past period split moves as orders change; totals do not). n/a on ad spend rows."
   is_time: false
   views:
-    ssot_pnl: ssot_pnl.order_kind
+    pnl: pnl.order_kind
   aliases:
   - draft or regular
   - order kind
@@ -1474,7 +1474,7 @@ dimensions:
   description: "cod | prepaid | marketplace | n/a. cod = the order carries a tag in var ssot_cod_tags (cod), or the Shopify COD flag, or the ops app charged a COD handling fee on it (D-109, F-2 decided; so a tagged COD order not yet costed stays cod); every other Shopify order is prepaid, exchange replacements included (1Checkout books all payments as gateway manual; D-99, D-101). Amazon rows: marketplace (Amazon collects the payment). n/a on ad spend rows. CURRENT state of the order."
   is_time: false
   views:
-    ssot_pnl: ssot_pnl.payment_type
+    pnl: pnl.payment_type
   aliases:
   - cod vs prepaid
   - cod or prepaid
@@ -1693,14 +1693,14 @@ dimensions:
     ONLY: event_date is refused for this family (D-34).'
   is_time: true
   views:
-    ssot_pnl: ssot_pnl.report_date
+    pnl: pnl.report_date
     product_ads: product_ads.report_date
     paid_media: paid_media.report_date
     paid_media_hourly: paid_media_hourly.report_date
     paid_media_breakdowns: paid_media_breakdowns.report_date
     web_funnel: web_funnel.report_date
     web_events: web_events.report_date
-    ssot_ad_pnl: ssot_ad_pnl.report_date
+    ad_pnl: ad_pnl.report_date
   aliases: []
 - id: report_hour
   display_name: Report Hour
@@ -1730,7 +1730,7 @@ dimensions:
   views:
     commerce: commerce.return_status
     returns: returns.return_status
-    ssot_pnl: ssot_pnl.return_status
+    pnl: pnl.return_status
   aliases:
   - return status
 - id: root_order_id
@@ -1745,7 +1745,7 @@ dimensions:
   description: "shopify | amazon. Which sales platform the row belongs to. Business total = both. Not the traffic platform (that is channel / the catalogue dimension platform)."
   is_time: false
   views:
-    ssot_pnl: ssot_pnl.sales_platform
+    pnl: pnl.sales_platform
   aliases:
   - sales platform
   - marketplace
@@ -1915,7 +1915,7 @@ dimensions:
   aliases: []
 - id: sub_channel
   display_name: Sub Channel
-  description: Detail within the channel (ad surface, or medium / source). On the SSOT P&L (ssot_pnl) it is 'exchange' for replacement orders, which are credited to the channel of their parent order (channel meta + sub_channel exchange = Meta - exchange), and blank otherwise.
+  description: Detail within the channel (ad surface, or medium / source). On the P&L (pnl) it is 'exchange' for replacement orders, which are credited to the channel of their parent order (channel meta + sub_channel exchange = Meta - exchange), and blank otherwise.
   is_time: false
   views:
     commerce: commerce.sub_channel
@@ -1929,8 +1929,8 @@ dimensions:
     returns: returns.sub_channel
     payments: payments.sub_channel
     finance: finance.sub_channel
-    ssot_pnl: ssot_pnl.sub_channel
-    ssot_ad_pnl: ssot_ad_pnl.sub_channel
+    pnl: pnl.sub_channel
+    ad_pnl: ad_pnl.sub_channel
   aliases: []
 - id: touch_count
   display_name: Touch Count

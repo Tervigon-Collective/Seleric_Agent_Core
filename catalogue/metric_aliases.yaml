@@ -286,3 +286,174 @@ metric_aliases:
 - id: ssot_new_customers
   metric: new_customers
   reason: internal id; prefer new_customers (business P&L is the default)
+- id: ssot_ad_spend
+  metric: ad_spend_pnl
+  reason: internal id; prefer ad_spend_pnl (business P&L is the default)
+- id: ssot_break_even_gross_roas
+  metric: break_even_gross_roas
+  reason: internal id; prefer break_even_gross_roas (business P&L is the default)
+- id: ssot_cac
+  metric: pnl_cac
+  reason: internal id; prefer pnl_cac (business P&L is the default)
+- id: ssot_campaign_ad_spend
+  metric: campaign_ad_spend
+  reason: internal id; prefer campaign_ad_spend (business P&L is the default)
+- id: ssot_campaign_cancels
+  metric: campaign_cancels
+  reason: internal id; prefer campaign_cancels (business P&L is the default)
+- id: ssot_campaign_discounts
+  metric: campaign_discounts
+  reason: internal id; prefer campaign_discounts (business P&L is the default)
+- id: ssot_campaign_gross_profit
+  metric: campaign_gross_profit
+  reason: internal id; prefer campaign_gross_profit (business P&L is the default)
+- id: ssot_campaign_gross_roas
+  metric: campaign_gross_roas
+  reason: internal id; prefer campaign_gross_roas (business P&L is the default)
+- id: ssot_campaign_gross_sales
+  metric: campaign_gross_sales
+  reason: internal id; prefer campaign_gross_sales (business P&L is the default)
+- id: ssot_campaign_net_cogs
+  metric: campaign_net_cogs
+  reason: internal id; prefer campaign_net_cogs (business P&L is the default)
+- id: ssot_campaign_net_profit
+  metric: campaign_net_profit
+  reason: internal id; prefer campaign_net_profit (business P&L is the default)
+- id: ssot_campaign_net_roas
+  metric: campaign_net_roas
+  reason: internal id; prefer campaign_net_roas (business P&L is the default)
+- id: ssot_campaign_net_sales
+  metric: campaign_net_sales
+  reason: internal id; prefer campaign_net_sales (business P&L is the default)
+- id: ssot_campaign_orders
+  metric: campaign_orders
+  reason: internal id; prefer campaign_orders (business P&L is the default)
+- id: ssot_campaign_returns_closed
+  metric: campaign_returns_closed
+  reason: internal id; prefer campaign_returns_closed (business P&L is the default)
+- id: ssot_campaign_rto_cost
+  metric: campaign_rto_cost
+  reason: internal id; prefer campaign_rto_cost (business P&L is the default)
+- id: ssot_cancel_rate
+  metric: cancel_rate
+  reason: internal id; prefer cancel_rate (business P&L is the default)
+- id: ssot_cancels
+  metric: cancels
+  reason: internal id; prefer cancels (business P&L is the default)
+- id: ssot_contribution_before_ads
+  metric: contribution_before_ads
+  reason: internal id; prefer contribution_before_ads (business P&L is the default)
+- id: ssot_cost_amz_closing
+  metric: cost_amz_closing
+  reason: internal id; prefer cost_amz_closing (business P&L is the default)
+- id: ssot_cost_amz_commission
+  metric: cost_amz_commission
+  reason: internal id; prefer cost_amz_commission (business P&L is the default)
+- id: ssot_cost_amz_other
+  metric: cost_amz_other
+  reason: internal id; prefer cost_amz_other (business P&L is the default)
+- id: ssot_cost_amz_shipping
+  metric: cost_amz_shipping
+  reason: internal id; prefer cost_amz_shipping (business P&L is the default)
+- id: ssot_cost_checkout
+  metric: cost_checkout
+  reason: internal id; prefer cost_checkout (business P&L is the default)
+- id: ssot_cost_cod
+  metric: cost_cod
+  reason: internal id; prefer cost_cod (business P&L is the default)
+- id: ssot_cost_courier
+  metric: cost_courier
+  reason: internal id; prefer cost_courier (business P&L is the default)
+- id: ssot_cost_estimated_ops
+  metric: cost_estimated_ops
+  reason: internal id; prefer cost_estimated_ops (business P&L is the default)
+- id: ssot_cost_gateway
+  metric: cost_gateway
+  reason: internal id; prefer cost_gateway (business P&L is the default)
+- id: ssot_cost_packaging
+  metric: cost_packaging
+  reason: internal id; prefer cost_packaging (business P&L is the default)
+- id: ssot_cost_product
+  metric: cost_product
+  reason: internal id; prefer cost_product (business P&L is the default)
+- id: ssot_cost_unallocated
+  metric: cost_unallocated
+  reason: internal id; prefer cost_unallocated (business P&L is the default)
+- id: ssot_cost_weight
+  metric: cost_weight
+  reason: internal id; prefer cost_weight (business P&L is the default)
+- id: ssot_discount_rate
+  metric: discount_rate
+  reason: internal id; prefer discount_rate (business P&L is the default)
+- id: ssot_fee_reversal
+  metric: fee_reversal
+  reason: internal id; prefer fee_reversal (business P&L is the default)
+- id: ssot_ltv90_contribution
+  metric: ltv90_contribution
+  reason: internal id; prefer ltv90_contribution (business P&L is the default)
+- id: ssot_ltv90_customers
+  metric: ltv90_customers
+  reason: internal id; prefer ltv90_customers (business P&L is the default)
+- id: ssot_ltv_90d
+  metric: ltv_90d
+  reason: internal id; prefer ltv_90d (business P&L is the default)
+- id: ssot_marketplace_fees
+  metric: marketplace_fees
+  reason: internal id; prefer marketplace_fees (business P&L is the default)
+- id: ssot_nc_roas
+  metric: nc_roas
+  reason: internal id; prefer nc_roas (business P&L is the default)
+- id: ssot_new_customer_gross_sales
+  metric: new_customer_gross_sales
+  reason: internal id; prefer new_customer_gross_sales (business P&L is the default)
+- id: ssot_orders_with_amount
+  metric: orders_with_amount
+  reason: internal id; prefer orders_with_amount (business P&L is the default)
+- id: ssot_placed_cogs
+  metric: placed_cogs
+  reason: internal id; prefer placed_cogs (business P&L is the default)
+- id: ssot_platform_adjustments
+  metric: platform_adjustments
+  reason: internal id; prefer platform_adjustments (business P&L is the default)
+- id: ssot_product_cost_credit
+  metric: product_cost_credit
+  reason: internal id; prefer product_cost_credit (business P&L is the default)
+- id: ssot_product_net
+  metric: product_net
+  reason: internal id; prefer product_net (business P&L is the default)
+- id: ssot_returns_closed
+  metric: returns_closed
+  reason: internal id; prefer returns_closed (business P&L is the default)
+- id: ssot_returns_pending_lines
+  metric: returns_pending_lines
+  reason: internal id; prefer returns_pending_lines (business P&L is the default)
+- id: ssot_returns_pending_refund
+  metric: returns_pending_refund
+  reason: internal id; prefer returns_pending_refund (business P&L is the default)
+- id: ssot_sale_gross_sales
+  metric: sale_gross_sales
+  reason: internal id; prefer sale_gross_sales (business P&L is the default)
+- id: ssot_sale_orders
+  metric: sale_orders
+  reason: internal id; prefer sale_orders (business P&L is the default)
+- id: ssot_sale_orders_with_amount
+  metric: sale_orders_with_amount
+  reason: internal id; prefer sale_orders_with_amount (business P&L is the default)
+- id: ssot_sale_units
+  metric: sale_units
+  reason: internal id; prefer sale_units (business P&L is the default)
+- id: ssot_shipping_charged
+  metric: shipping_charged
+  reason: internal id; prefer shipping_charged (business P&L is the default)
+- id: ssot_shipping_gst
+  metric: shipping_gst
+  reason: internal id; prefer shipping_gst (business P&L is the default)
+- id: ssot_shopify_ad_spend
+  metric: shopify_ad_spend
+  reason: internal id; prefer shopify_ad_spend (business P&L is the default)
+- id: ssot_true_aov
+  metric: true_aov
+  reason: internal id; prefer true_aov (business P&L is the default)
+- id: ssot_units
+  metric: units
+  reason: internal id; prefer units (business P&L is the default)

@@ -66,7 +66,7 @@ view_tiers:
 
 tier_overrides:
   ad_spend: 1
-  pnl_ad_spend: 1
+  ad_spend_pnl: 1
   order_pnl_ad_spend: 1
   product_ad_spend: 1
   product_order_ad_spend: 1
@@ -258,7 +258,7 @@ co_measures:
   - {a: orders, b: funnel_order_purchases, systems: [shopify, snowplow]}
   - {a: net_sales, b: funnel_revenue, systems: [shopify, snowplow], expected: "Snowplow revenue is ex-tax at purchase; net sales also nets later returns / cancels"}
   - {a: net_sales, b: funnel_order_revenue, systems: [shopify, snowplow]}
-  - {a: ad_spend, b: pnl_ad_spend, systems: [paid_media, finance_pnl], expected: equal}
+  - {a: ad_spend, b: ad_spend_pnl, systems: [paid_media, finance_pnl], expected: equal}
   - {a: ad_spend, b: order_pnl_ad_spend, systems: [paid_media, order_pnl], expected: equal}
   - {a: net_sales, b: order_pnl_net_sales, systems: [commerce, order_pnl], expected: "near-equal, both order date"}
   - {a: gross_sales, b: order_pnl_gross_sales, systems: [commerce, order_pnl], expected: "near-equal, both order date"}

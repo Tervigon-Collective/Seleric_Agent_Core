@@ -9,7 +9,7 @@ description: 'Discount given on the orders, with GST taken out. Memo line: Produ
   the discount as is. Shopify: int_finance_order_lines.discount_excl_gst. Zero-value reship drafts (revenue-adjustment
   orders, D-120) count 0: a 100 percent discounted reship is not a sale with a discount. Amazon: 0 (Amazon
   discounts are already inside the order total). Grain: brand_day_channel. Date axis: native (one hybrid
-  axis, D-07). P&L view over gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
+  axis, D-07). P&L view over gold.fct_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
 formula:
   human_readable: 'Discount given on the orders, with GST taken out. Memo line: Product net is already
     after discount, and Gross Sales adds the discount back. Formula: sum over lines of line discount x
@@ -21,8 +21,8 @@ formula:
   authoritative_source: cube
   depends_on: []
 cube_mapping:
-  view: ssot_pnl
-  measure: ssot_pnl.discounts
+  view: pnl
+  measure: pnl.discounts
 aggregation: additive
 unit: INR
 currency_default: INR

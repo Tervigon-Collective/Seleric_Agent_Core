@@ -7,7 +7,7 @@ description: 'Cost of goods after returns: Gross COGS plus the return courier co
   - fee_reversal. Date: mixed on purpose (D-07): placed costs on order date, return-leg items on their
   event dates. GST: no GST (a cost). Shopify: fee_reversal is 0. Amazon: Fees given back reduce the cost.
   Excludes: ad spend. Grain: brand_day_channel. Date axis: native (one hybrid axis, D-07). P&L view over
-  gold.fct_ssot_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
+  gold.fct_pnl_daily (Shopify and Amazon, channel amazon; D-104).'
 formula:
   human_readable: 'Cost of goods after returns: Gross COGS plus the return courier cost, minus the product
     cost won back and the Amazon fees given back. Formula: placed_cogs + rto_cost - product_cost_credit
@@ -17,8 +17,8 @@ formula:
   authoritative_source: cube
   depends_on: []
 cube_mapping:
-  view: ssot_pnl
-  measure: ssot_pnl.net_cogs
+  view: pnl
+  measure: pnl.net_cogs
 aggregation: additive
 unit: INR
 currency_default: INR

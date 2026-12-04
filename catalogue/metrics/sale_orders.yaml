@@ -1,0 +1,34 @@
+id: sale_orders
+display_name: Sale orders
+category: finance
+status: approved
+description: 'Placed orders without the exchange channel: real sales, not replacements. Formula: orders,
+  exchange channel removed. Date: order date (IST). GST: not applicable. Shopify: Channel exchange is
+  left out. Amazon: Included. Excludes: exchange channel. Grain: brand_day_channel. Date axis: native
+  (one hybrid axis, D-07). P&L view over gold.fct_pnl_daily (Shopify and Amazon, channel amazon;
+  D-104).'
+formula:
+  human_readable: 'Placed orders without the exchange channel: real sales, not replacements. Formula:
+    orders, exchange channel removed. Date: order date (IST). GST: not applicable. Shopify: Channel exchange
+    is left out. Amazon: Included. Excludes: exchange channel.'
+  authoritative_source: cube
+  depends_on: []
+cube_mapping:
+  view: pnl
+  measure: pnl.sale_orders
+aggregation: additive
+unit: count
+grain: brand_day_channel
+data_owner: Finance
+access_policy:
+  roles_allowed:
+  - analyst
+  - exec
+  - finance
+  - growth_lead
+  - ops
+  scopes:
+  - metrics:read
+version: 1.0.0
+replaces: []
+date_axis: native

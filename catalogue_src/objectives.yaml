@@ -78,7 +78,7 @@ agents:
     parent: A05
     parent_chain: [A05, A02, A03, A01]
     objective: Keep Meta cost per order below its contribution per order, then grow Meta profit after ads within budget, stock, creative and cash limits
-    objective_function: Maximise campaign net profit (ssot_campaign_net_profit) subject to the hard constraints
+    objective_function: Maximise campaign net profit (campaign_net_profit) subject to the hard constraints
     owner: Marketing bot and a named human approver
     share: {from: A05, budget: meta_monthly_budget, profit: meta_monthly_profit}
     dependencies: [A05 budget envelope, A09 creative supply, A11 approvals, A12 site conversion, A19 stock, A04 cash, A03/A15 contribution per order]
@@ -97,7 +97,7 @@ agents:
       delivery: {metrics: [ad_spend, impressions, link_clicks, clicks], where: {platform: meta}, levels: [account, campaign, adset, ad], hourly: true}
       video: {metrics: [hook_rate, hold_rate_15s, impressions], where: {platform: meta, creative_type: VIDEO}, levels: [account, campaign, adset, ad]}
       sessions: {metrics: [landing_page_views, conversion_rate], where: {platform: meta}, levels: [account, campaign, adset, ad]}
-      outcome: {metrics: [ssot_campaign_orders, ssot_campaign_net_sales, ssot_campaign_net_profit, ssot_campaign_ad_spend], where: {channel: meta}, levels: [account, campaign, adset, ad]}
+      outcome: {metrics: [campaign_orders, campaign_net_sales, campaign_net_profit, campaign_ad_spend], where: {channel: meta}, levels: [account, campaign, adset, ad]}
       company: {metrics: [net_sales], where: {}, levels: [account]}
     metric_defaults: {owner: A06, control: controllable, frequency: daily, date_basis: day of the ad, freshness_days: 1, maturity_days: 0, min_sample: 0, version: 1, status: verified}
     # value = sum of products in `top` / sum of products in `bottom`, totalled over the window; no bottom = average per day.
@@ -117,12 +117,12 @@ agents:
       sessions: {label: Landing sessions a day, unit: count, better: higher, control: observable, lever: budget, top: [[sessions.landing_page_views]]}
       session_per_click: {label: Sessions per link click, unit: ratio, better: higher, owner: A12, control: observable, lever: landing page, denominator: link clicks, top: [[sessions.landing_page_views]], bottom: [[delivery.link_clicks]]}
       session_cvr: {label: Session conversion, unit: ratio, better: higher, owner: A12, control: observable, lever: landing page, denominator: sessions, top: [[sessions.conversion_rate, sessions.landing_page_views]], bottom: [[sessions.landing_page_views]]}
-      orders: {label: Orders a day, unit: count, better: higher, lever: budget, date_basis: order date, top: [[outcome.ssot_campaign_orders]]}
-      cpa: {label: Cost per order, unit: INR, better: lower, lever: budget and creative, date_basis: order date, denominator: "orders, exchanges included (Q-A7)", min_sample: 5, top: [[outcome.ssot_campaign_ad_spend]], bottom: [[outcome.ssot_campaign_orders]]}
-      net_sales: {label: Net sales a day, unit: INR, better: higher, control: observable, lever: budget, date_basis: returns on the day booked, maturity_days: 30, top: [[outcome.ssot_campaign_net_sales]]}
-      net_roas: {label: Net sales per rupee of ads, unit: multiple, better: higher, control: observable, lever: budget, date_basis: returns on the day booked, maturity_days: 30, denominator: ad spend, top: [[outcome.ssot_campaign_net_sales]], bottom: [[outcome.ssot_campaign_ad_spend]]}
-      contribution_per_order: {label: Contribution per order before ads, unit: INR, better: higher, owner: A03, control: observable, lever: price and cost, date_basis: returns on the day booked, maturity_days: 30, denominator: orders, min_sample: 5, top: [[outcome.ssot_campaign_net_profit], [outcome.ssot_campaign_ad_spend]], bottom: [[outcome.ssot_campaign_orders]]}
-      net_profit: {label: Profit after ads a day, unit: INR, better: higher, lever: budget, date_basis: returns on the day booked, maturity_days: 30, top: [[outcome.ssot_campaign_net_profit]]}
+      orders: {label: Orders a day, unit: count, better: higher, lever: budget, date_basis: order date, top: [[outcome.campaign_orders]]}
+      cpa: {label: Cost per order, unit: INR, better: lower, lever: budget and creative, date_basis: order date, denominator: "orders, exchanges included (Q-A7)", min_sample: 5, top: [[outcome.campaign_ad_spend]], bottom: [[outcome.campaign_orders]]}
+      net_sales: {label: Net sales a day, unit: INR, better: higher, control: observable, lever: budget, date_basis: returns on the day booked, maturity_days: 30, top: [[outcome.campaign_net_sales]]}
+      net_roas: {label: Net sales per rupee of ads, unit: multiple, better: higher, control: observable, lever: budget, date_basis: returns on the day booked, maturity_days: 30, denominator: ad spend, top: [[outcome.campaign_net_sales]], bottom: [[outcome.campaign_ad_spend]]}
+      contribution_per_order: {label: Contribution per order before ads, unit: INR, better: higher, owner: A03, control: observable, lever: price and cost, date_basis: returns on the day booked, maturity_days: 30, denominator: orders, min_sample: 5, top: [[outcome.campaign_net_profit], [outcome.campaign_ad_spend]], bottom: [[outcome.campaign_orders]]}
+      net_profit: {label: Profit after ads a day, unit: INR, better: higher, lever: budget, date_basis: returns on the day booked, maturity_days: 30, top: [[outcome.campaign_net_profit]]}
       profitable_spend_share: {label: Share of spend in profitable campaigns, unit: ratio, better: higher, lever: budget, denominator: ad spend, maturity_days: 30, compute: profitable_spend_share, status: "window proposed (Q-A8)"}
       oos_spend_share: {label: Share of spend on products with no stock, unit: ratio, better: lower, lever: pause, missing: the product to stock link is not verified (Q-A4)}
       spend_to_sales: {label: Meta spend as a share of company net sales, unit: ratio, better: lower, owner: A05, control: observable, lever: budget, denominator: "company net sales (Q-A3)", top: [[delivery.ad_spend]], bottom: [[company.net_sales]]}
