@@ -21,7 +21,7 @@ of the idempotency payload or logs.
 
 import json
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import httpx
 import pydantic
@@ -777,6 +777,45 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         entity_id=ad_id, live_fields=_AD_LIVE_FIELDS,
         )
 
+    # ---------------------------------------------------------------- lookups
+
+    @mcp.tool()
+    async def meta_targeting_search(
+        query: str, kind: Literal["adgeolocation", "adinterest"], country_code: str | None = None,
+        limit: int = 10, brand_id: str | None = None, account_id: str | None = None,
+    ) -> dict:
+        """meta.targeting.search — the ids Meta targeting needs: cities/regions
+        (kind adgeolocation, key) or interests (kind adinterest, id), by name
+        (GET /search). Select tenant with brand_id or account_id. Read-only."""
+        log_call("meta_targeting_search", kind=kind)
+
+        async def action() -> dict:
+            cred = await _cred(account_id=account_id, brand_id=brand_id)
+            params = {"type": kind, "q": query, "limit": max(1, min(limit, 50))}
+            if kind == "adgeolocation" and country_code:
+                params["country_code"] = country_code
+            data = await ctx.meta_ads.get("search", params, access_token=cred.access_token, api_version=cred.api_version)
+            return {"success": True, "platform": "meta", "operation": "targeting.search", "data": data.get("data", [])}
+
+        return await env.execute_read(ctx, "meta_targeting_search", "targeting.search", action=action)
+
+    @mcp.tool()
+    async def meta_identities_list(account_id: str, brand_id: str | None = None) -> dict:
+        """meta.identities.list — the Facebook Pages this ad account can publish
+        as, each with its linked Instagram account. Read-only."""
+        log_call("meta_identities_list", account_id=account_id)
+
+        async def action() -> dict:
+            cred = await _cred(account_id=account_id, brand_id=brand_id)
+            data = await ctx.meta_ads.get(
+                f"{account_id}/promote_pages",
+                {"fields": "id,name,instagram_business_account{id,username}", "limit": 100},
+                access_token=cred.access_token, api_version=cred.api_version,
+            )
+            return {"success": True, "platform": "meta", "operation": "identities.list", "data": data.get("data", [])}
+
+        return await env.execute_read(ctx, "meta_identities_list", "identities.list", action=action)
+
     # ------------------------------------------------------------ assets/creatives
 
     @mcp.tool()
@@ -867,13 +906,28 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         message: str | None = None,
         link: str | None = None,
         call_to_action: dict | None = None,
+        headline: str | None = None,
+        instagram_user_id: str | None = None,
+        degrees_of_freedom_spec: dict | None = None,
+        contextual_multi_ads: dict | None = None,
+        url_tags: str | None = None,
         idempotency_key: str | None = None,
         validate_only: bool = False,
         confirmation_token: str | None = None,
     ) -> dict:
         """meta.creatives.create_image — create an image ad creative (POST
         /{account_id}/adcreatives). image_hash comes from
-        meta_assets_upload_image. Approval: the first call returns a preview +
+        meta_assets_upload_image. instagram_user_id comes from
+        meta_identities_list. contextual_multi_ads = {"enroll_status":
+        "OPT_IN"|"OPT_OUT"} (multi-advertiser ads). degrees_of_freedom_spec =
+        {"creative_features_spec": {<feature>: {"enroll_status": ...}}}, Meta's
+        automatic changes; features on this account's ads: standard_enhancements,
+        adapt_to_placement, advantage_plus_creative, enhance_cta, image_animation,
+        image_background_gen, image_brightness_and_contrast, image_templates,
+        image_touchups, image_uncrop, inline_comment, media_type_automation,
+        pac_relaxation, product_browsing, product_extensions, site_extensions,
+        text_optimizations, text_translation, video_auto_crop, video_filtering,
+        video_uncrop. Approval: the first call returns a preview +
         confirmation_token (nothing
         changes); call again with the same arguments + confirmation_token after a
         person approves."""
@@ -882,6 +936,8 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
             model = S.MetaCreativeImage(
                 account_id=account_id, name=name, page_id=page_id, image_hash=image_hash,
                 message=message, link=link, call_to_action=call_to_action,
+                headline=headline, instagram_user_id=instagram_user_id, url_tags=url_tags,
+                degrees_of_freedom_spec=degrees_of_freedom_spec, contextual_multi_ads=contextual_multi_ads,
             )
         except pydantic.ValidationError as e:
             return _validation_error("creatives.create_image", e)
@@ -911,13 +967,28 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         image_url: str | None = None,
         message: str | None = None,
         call_to_action: dict | None = None,
+        headline: str | None = None,
+        instagram_user_id: str | None = None,
+        degrees_of_freedom_spec: dict | None = None,
+        contextual_multi_ads: dict | None = None,
+        url_tags: str | None = None,
         idempotency_key: str | None = None,
         validate_only: bool = False,
         confirmation_token: str | None = None,
     ) -> dict:
         """meta.creatives.create_video — create a video ad creative (POST
         /{account_id}/adcreatives). video_id comes from
-        meta_assets_upload_video. Approval: the first call returns a preview +
+        meta_assets_upload_video. instagram_user_id comes from
+        meta_identities_list. contextual_multi_ads = {"enroll_status":
+        "OPT_IN"|"OPT_OUT"} (multi-advertiser ads). degrees_of_freedom_spec =
+        {"creative_features_spec": {<feature>: {"enroll_status": ...}}}, Meta's
+        automatic changes; features on this account's ads: standard_enhancements,
+        adapt_to_placement, advantage_plus_creative, enhance_cta, image_animation,
+        image_background_gen, image_brightness_and_contrast, image_templates,
+        image_touchups, image_uncrop, inline_comment, media_type_automation,
+        pac_relaxation, product_browsing, product_extensions, site_extensions,
+        text_optimizations, text_translation, video_auto_crop, video_filtering,
+        video_uncrop. Approval: the first call returns a preview +
         confirmation_token (nothing
         changes); call again with the same arguments + confirmation_token after a
         person approves."""
@@ -926,6 +997,8 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
             model = S.MetaCreativeVideo(
                 account_id=account_id, name=name, page_id=page_id, video_id=video_id,
                 image_url=image_url, message=message, call_to_action=call_to_action,
+                headline=headline, instagram_user_id=instagram_user_id, url_tags=url_tags,
+                degrees_of_freedom_spec=degrees_of_freedom_spec, contextual_multi_ads=contextual_multi_ads,
             )
         except pydantic.ValidationError as e:
             return _validation_error("creatives.create_video", e)

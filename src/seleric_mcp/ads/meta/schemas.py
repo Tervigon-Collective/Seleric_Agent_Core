@@ -227,7 +227,29 @@ class MetaSetStatus(BaseModel):
 
 # ---- creatives / assets ----
 
-class MetaCreativeImage(BaseModel):
+class _CreativeExtras(BaseModel):
+    """Meta's own creative fields, passed through as given."""
+
+    headline: str | None = None
+    instagram_user_id: str | None = Field(default=None, pattern=_ID)
+    degrees_of_freedom_spec: dict | None = None
+    contextual_multi_ads: dict | None = None
+    url_tags: str | None = None
+
+    def creative(self, media: dict) -> dict:
+        story = {"page_id": self.page_id, **media}
+        if self.instagram_user_id is not None:
+            story["instagram_user_id"] = self.instagram_user_id
+        return _compact({
+            "name": self.name,
+            "object_story_spec": story,
+            "degrees_of_freedom_spec": self.degrees_of_freedom_spec,
+            "contextual_multi_ads": self.contextual_multi_ads,
+            "url_tags": self.url_tags,
+        })
+
+
+class MetaCreativeImage(_CreativeExtras):
     account_id: str = Field(pattern=_ACCOUNT_ID)
     name: str = Field(min_length=1, max_length=400)
     page_id: str = Field(pattern=_ID)
@@ -244,13 +266,12 @@ class MetaCreativeImage(BaseModel):
             link_data["link"] = self.link
         if self.call_to_action is not None:
             link_data["call_to_action"] = self.call_to_action
-        return _compact({
-            "name": self.name,
-            "object_story_spec": {"page_id": self.page_id, "link_data": link_data},
-        })
+        if self.headline is not None:
+            link_data["name"] = self.headline
+        return self.creative({"link_data": link_data})
 
 
-class MetaCreativeVideo(BaseModel):
+class MetaCreativeVideo(_CreativeExtras):
     account_id: str = Field(pattern=_ACCOUNT_ID)
     name: str = Field(min_length=1, max_length=400)
     page_id: str = Field(pattern=_ID)
@@ -267,10 +288,9 @@ class MetaCreativeVideo(BaseModel):
             video_data["message"] = self.message
         if self.call_to_action is not None:
             video_data["call_to_action"] = self.call_to_action
-        return _compact({
-            "name": self.name,
-            "object_story_spec": {"page_id": self.page_id, "video_data": video_data},
-        })
+        if self.headline is not None:
+            video_data["title"] = self.headline
+        return self.creative({"video_data": video_data})
 
 
 class MetaUploadImage(BaseModel):
