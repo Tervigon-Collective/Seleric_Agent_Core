@@ -918,9 +918,16 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         """meta.creatives.create_image — create an image ad creative (POST
         /{account_id}/adcreatives). image_hash comes from
         meta_assets_upload_image. instagram_user_id comes from
-        meta_identities_list. degrees_of_freedom_spec (Meta's automatic creative
-        enhancements) and contextual_multi_ads ({"enroll_status": "OPT_OUT"})
-        are Meta's own fields. Approval: the first call returns a preview +
+        meta_identities_list. contextual_multi_ads = {"enroll_status":
+        "OPT_IN"|"OPT_OUT"} (multi-advertiser ads). degrees_of_freedom_spec =
+        {"creative_features_spec": {<feature>: {"enroll_status": ...}}}, Meta's
+        automatic changes; features on this account's ads: standard_enhancements,
+        adapt_to_placement, advantage_plus_creative, enhance_cta, image_animation,
+        image_background_gen, image_brightness_and_contrast, image_templates,
+        image_touchups, image_uncrop, inline_comment, media_type_automation,
+        pac_relaxation, product_browsing, product_extensions, site_extensions,
+        text_optimizations, text_translation, video_auto_crop, video_filtering,
+        video_uncrop. Approval: the first call returns a preview +
         confirmation_token (nothing
         changes); call again with the same arguments + confirmation_token after a
         person approves."""
@@ -972,9 +979,16 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         """meta.creatives.create_video — create a video ad creative (POST
         /{account_id}/adcreatives). video_id comes from
         meta_assets_upload_video. instagram_user_id comes from
-        meta_identities_list. degrees_of_freedom_spec (Meta's automatic creative
-        enhancements) and contextual_multi_ads ({"enroll_status": "OPT_OUT"})
-        are Meta's own fields. Approval: the first call returns a preview +
+        meta_identities_list. contextual_multi_ads = {"enroll_status":
+        "OPT_IN"|"OPT_OUT"} (multi-advertiser ads). degrees_of_freedom_spec =
+        {"creative_features_spec": {<feature>: {"enroll_status": ...}}}, Meta's
+        automatic changes; features on this account's ads: standard_enhancements,
+        adapt_to_placement, advantage_plus_creative, enhance_cta, image_animation,
+        image_background_gen, image_brightness_and_contrast, image_templates,
+        image_touchups, image_uncrop, inline_comment, media_type_automation,
+        pac_relaxation, product_browsing, product_extensions, site_extensions,
+        text_optimizations, text_translation, video_auto_crop, video_filtering,
+        video_uncrop. Approval: the first call returns a preview +
         confirmation_token (nothing
         changes); call again with the same arguments + confirmation_token after a
         person approves."""
