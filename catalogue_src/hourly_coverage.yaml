@@ -1,0 +1,16 @@
+# view -> how far its data truly reaches, for build_dataset_query grain=hour (D-271). Hand-maintained, optional.
+# source: a row of the Cube view data_coverage (mage-ai-v3 infra/cube/model_v3/cubes/data_coverage.yml), per brand:
+#   commerce           newest Shopify order updated_at in the warehouse (the extract's high-water mark)
+#   paid_media_hourly  oldest of each ad platform's last load into ClickHouse (a stale platform holds the cutoff back)
+#   web_sessions       newest session start
+# settle_minutes: how long after that point an hour still changes. An hour counts as complete once it ended at least
+# settle_minutes before the point the data reaches. A view without an entry keeps "last bucket with rows".
+commerce:
+  source: commerce
+  settle_minutes: 0      # an order's creation is final once extracted
+paid_media_hourly:
+  source: paid_media_hourly
+  settle_minutes: 60     # Meta revises its last hour: 11:00 read 8% low at ~12:15 on 2026-12-05, within 1% an hour later
+web_sessions:
+  source: web_sessions
+  settle_minutes: 30     # provisional: sessions that start late in an hour can still convert after it

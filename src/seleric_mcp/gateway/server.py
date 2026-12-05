@@ -106,6 +106,7 @@ class AppContext:
             default_brand_id=settings.default_brand_id or None,
             latest_date=self.view_latest_date,
             part_row_cap=settings.dataset_part_row_cap,
+            coverage=self.data_coverage,
         )
         self.values = ValueIndex(
             self.catalogue,
@@ -135,6 +136,7 @@ class AppContext:
         self.ads_ops = OperationLog(self.db)
         self._freshness_cache: tuple[float, dict] | None = None
         self._view_latest_cache: dict[str, tuple[float, str | None]] = {}
+        self._coverage_cache: dict[tuple[str, str], tuple[float, float | None]] = {}
         self._sql_schema_cache: tuple[float, dict[str, frozenset[str]]] | None = None
 
     async def sql_schema(self, ttl_s: float = 600.0) -> dict[str, frozenset[str]]:
@@ -220,6 +222,34 @@ class AppContext:
                 entry["values"] = values
             out.append(entry)
         return out
+
+    async def data_coverage(self, source: str, brand_key: str) -> float | None:
+        """Epoch seconds one source's data reaches for one brand (Cube view data_coverage, D-271), for hourly
+        dataset watermarks. None when unknown (no brand, no row, probe failed): the builder then keeps its old rule.
+        Cached 60 s only: the answer moves every few minutes and a stale one only makes the cutoff earlier."""
+        if not brand_key:
+            return None
+        key = (source, brand_key)
+        cached = self._coverage_cache.get(key)
+        if cached and time.monotonic() - cached[0] < 60:
+            return cached[1]
+        at: float | None = None
+        try:
+            res = await self.cube.load(
+                {
+                    "measures": ["data_coverage.covered_to"],
+                    "filters": [
+                        {"member": "data_coverage.brand_id", "operator": "equals", "values": [brand_key]},
+                        {"member": "data_coverage.source", "operator": "equals", "values": [source]},
+                    ],
+                }
+            )
+            value = res.data[0].get("data_coverage.covered_to") if res.data else None
+            at = float(value) if value is not None else None
+        except Exception:
+            logger.warning("data_coverage_probe_failed", source=source, brand=brand_key, exc_info=True)
+        self._coverage_cache[key] = (time.monotonic(), at)
+        return at
 
     async def view_latest_date(self, view_name: str, brand_key: str) -> str | None:
         """Newest date a view holds for one brand (the stale-data probe), for dataset watermarks."""

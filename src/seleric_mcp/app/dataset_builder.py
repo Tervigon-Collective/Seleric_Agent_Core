@@ -11,7 +11,9 @@ The planner itself never joins parts; the builder does, under conditions read fr
 
 Intraday correctness: buckets are IST. A cell with no row is a real 0 (additive measure, bucket at or before the
 source's last observed bucket) or missing / null (after it, or a non-additive measure). The current partial hour is
-left out of an hourly dataset unless asked for.
+left out of an hourly dataset unless asked for. When catalogue_src/hourly_coverage.yaml names a coverage source for a
+view, an hour counts as complete only once that source's data reaches past the hour's end plus a settle time (D-271):
+a bucket with rows can still be filling, because orders land in the warehouse up to ~95 minutes late.
 """
 
 from __future__ import annotations
@@ -43,6 +45,26 @@ NOT_MODELLED = (
 
 
 HOURLY_NOTES_FILE = PROJECT_ROOT / "catalogue_src" / "hourly_notes.yaml"
+HOURLY_COVERAGE_FILE = PROJECT_ROOT / "catalogue_src" / "hourly_coverage.yaml"
+
+
+def load_hourly_coverage(path=HOURLY_COVERAGE_FILE) -> dict[str, dict]:
+    """view -> {source, settle_minutes}: where to read how far the view's data truly reaches (hand-maintained, optional)."""
+    try:
+        data = yaml.safe_load(path.read_text()) or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+    return {
+        str(view): {"source": str(c["source"]), "settle_minutes": int(c.get("settle_minutes") or 0)}
+        for view, c in data.items()
+        if isinstance(c, dict) and c.get("source")
+    }
+
+
+def complete_through(covered_to: float, settle_minutes: int) -> str:
+    """The last hour bucket (IST) that ended at or before covered_to minus the settle time."""
+    ready = datetime.fromtimestamp(covered_to, IST) - timedelta(minutes=settle_minutes)
+    return (ready.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)).strftime("%Y-%m-%d %H:00")
 
 
 def load_hourly_notes(path=HOURLY_NOTES_FILE) -> dict[str, str]:
@@ -78,6 +100,7 @@ class _Part:
     freshness: dict
     warnings: list[str]
     row_count: int = 0
+    coverage: dict | None = None
     dims_seen: set[str] = field(default_factory=set)
 
 
@@ -123,6 +146,8 @@ class DatasetBuilder:
         latest_date: Callable[[str, str], Awaitable[str | None]] | None = None,
         hourly_notes: dict[str, str] | None = None,
         part_row_cap: int = 50_000,
+        coverage: Callable[[str, str], Awaitable[float | None]] | None = None,
+        hourly_coverage: dict[str, dict] | None = None,
     ):
         self.planner = planner
         self.store = store
@@ -131,6 +156,9 @@ class DatasetBuilder:
         self.latest_date = latest_date
         self.hourly_notes = load_hourly_notes() if hourly_notes is None else hourly_notes
         self.part_row_cap = part_row_cap
+        # (coverage source, brand_key) -> epoch seconds the source's data reaches; None when unknown
+        self.coverage = coverage
+        self.hourly_coverage = load_hourly_coverage() if hourly_coverage is None else hourly_coverage
 
     # ---------------------------------------------------------------- scope
 
@@ -175,6 +203,20 @@ class DatasetBuilder:
             later = await self.latest_date(p.view, brand) if self.latest_date else None
             if later and str(later)[:10] > end.isoformat():
                 p.watermark, p.watermark_basis = range_end, "the source holds later data"
+            cov = self.hourly_coverage.get(p.view) if spec.grain == "hour" and self.coverage else None
+            at = await self.coverage(cov["source"], brand) if cov else None
+            if at is not None:
+                # Rows in a bucket do not make it complete; how far the source's data reaches does (both directions:
+                # an empty hour before that point is a real zero, a filled hour after it is still filling).
+                settle = cov["settle_minutes"]
+                reached = datetime.fromtimestamp(at, IST).strftime("%Y-%m-%d %H:%M")
+                last_row = p.watermark
+                p.watermark = min(complete_through(at, settle), range_end)
+                p.watermark_basis = f"source data reaches {reached} IST; an hour counts once it ended {settle} min before that"
+                p.coverage = {"source": cov["source"], "data_reaches": reached, "settle_minutes": settle}
+                if last_row and last_row > p.watermark:
+                    notes.append(f"View '{p.view}': data reaches {reached} IST, so buckets after {p.watermark} are still "
+                                 "filling (their rows are kept but are not complete).")
         reaches_now = end.isoformat() >= current[:10]
         if spec.grain == "hour":
             if reaches_now:
@@ -206,6 +248,7 @@ class DatasetBuilder:
                 "latest_complete_bucket": p.watermark,
                 "watermark_basis": p.watermark_basis,
                 "freshness": p.freshness,
+                "coverage": p.coverage,
                 "warnings": p.warnings,
             }
             for p in parts

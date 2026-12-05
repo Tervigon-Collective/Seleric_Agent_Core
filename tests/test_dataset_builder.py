@@ -305,3 +305,95 @@ async def test_a_part_at_cubes_row_cap_is_refused_not_stored_incomplete(v3, cube
         await b.build(spec(measures=["ad_spend"], dimensions=["platform"]), module_key="", name=None)
     assert e.value.code == "dataset_too_large" and e.value.extra["part_row_cap"] == 3
     assert store.list(brand_key=None, module_key="") == []
+
+
+# ---- D-271: an hour is complete only once the source's data reaches past it (plus a settle time) -----------------
+
+from datetime import datetime as _dt  # noqa: E402
+
+from seleric_mcp.app.dataset_builder import IST, complete_through  # noqa: E402
+
+TODAY = TimeRange(start="2026-10-23", end="2026-10-23")
+COVERAGE = {"commerce": {"source": "commerce", "settle_minutes": 0},
+            "paid_media_hourly": {"source": "paid_media_hourly", "settle_minutes": 60}}
+
+
+def _epoch(stamp: str) -> float:
+    return _dt.fromisoformat(stamp).replace(tzinfo=IST).timestamp()
+
+
+def _covered(reaches: dict[str, str]):
+    async def coverage(source, brand):
+        return _epoch(reaches[source]) if source in reaches else None
+    return coverage
+
+
+def _today_rows(cube, order_hours, spend_hours):
+    cube.by_prefix["commerce"] = [{"commerce.order_created_at.hour": f"2026-10-23T{h}:00:00.000", "commerce.payment_orders": "2"}
+                                  for h in order_hours]
+    cube.by_prefix["paid_media_hourly"] = [{"paid_media_hourly.report_hour.hour": f"2026-10-23T{h}:00:00.000",
+                                            "paid_media_hourly.ad_spend": "100"} for h in spend_hours]
+
+
+def _coverage_builder(v3, cube, result_store, store, monkeypatch, reaches):
+    monkeypatch.setattr(db_mod, "_now_bucket", lambda grain: "2026-10-23 12:00" if grain == "hour" else "2026-10-23")
+    return DatasetBuilder(QueryPlanner(v3, cube, result_store), store, default_brand_id="20", hourly_notes={},
+                          coverage=_covered(reaches), hourly_coverage=COVERAGE)
+
+
+def test_complete_through_is_the_last_hour_that_ended_before_the_settled_point():
+    assert complete_through(_epoch("2026-10-23T11:00:00"), 0) == "2026-10-23 10:00"
+    assert complete_through(_epoch("2026-10-23T11:37:00"), 0) == "2026-10-23 10:00"
+    assert complete_through(_epoch("2026-10-23T12:14:00"), 60) == "2026-10-23 10:00"
+    assert complete_through(_epoch("2026-10-23T12:00:00"), 60) == "2026-10-23 10:00"
+
+
+async def test_a_bucket_with_rows_is_not_complete_until_the_source_reaches_past_it(v3, cube, result_store, store, monkeypatch):
+    # the 12:15 brief of 2026-12-05: orders reached 11:37, Meta spend loaded 12:14 and still revising hour 11
+    b = _coverage_builder(v3, cube, result_store, store, monkeypatch, {"commerce": "2026-10-23T11:37:00",
+                                                                        "paid_media_hourly": "2026-10-23T12:14:00"})
+    _today_rows(cube, ["09", "10", "11"], ["09", "10", "11"])
+    out = await b.build(spec(measures=["payment_orders", "ad_spend"], time_range=TODAY), module_key="", name=None)
+    src = {s["view"]: s for s in out["sources"]}
+    assert src["commerce"]["latest_complete_bucket"] == "2026-10-23 10:00"
+    assert src["paid_media_hourly"]["latest_complete_bucket"] == "2026-10-23 10:00"
+    assert src["commerce"]["coverage"] == {"source": "commerce", "data_reaches": "2026-10-23 11:37", "settle_minutes": 0}
+    assert any("still filling" in n and "commerce" in n for n in out["notes"])
+    page = get_page(store.get(out["handle"], brand_key=None, module_key=""), columns=None, offset=0, limit=None)["rows"]
+    assert {r["bucket"]: r["payment_orders"] for r in page}["2026-10-23 11:00"] == 2  # rows kept, only flagged
+
+
+async def test_a_stale_source_pulls_its_complete_hour_back(v3, cube, result_store, store, monkeypatch):
+    b = _coverage_builder(v3, cube, result_store, store, monkeypatch, {"commerce": "2026-10-23T11:37:00",
+                                                                        "paid_media_hourly": "2026-10-23T09:20:00"})
+    _today_rows(cube, ["09", "10"], ["07", "08"])
+    out = await b.build(spec(measures=["payment_orders", "ad_spend"], time_range=TODAY), module_key="", name=None)
+    src = {s["view"]: s for s in out["sources"]}
+    assert src["paid_media_hourly"]["latest_complete_bucket"] == "2026-10-23 07:00"
+    page = {r["bucket"]: r for r in get_page(store.get(out["handle"], brand_key=None, module_key=""), columns=None, offset=0,
+                                             limit=None)["rows"]}
+    assert page["2026-10-23 09:00"]["ad_spend"] is None  # after the complete hour: missing, not zero
+
+
+async def test_an_empty_hour_before_the_source_reaches_is_a_real_zero(v3, cube, result_store, store, monkeypatch):
+    b = _coverage_builder(v3, cube, result_store, store, monkeypatch, {"commerce": "2026-10-23T11:37:00"})
+    _today_rows(cube, ["09"], [])
+    out = await b.build(spec(measures=["payment_orders"], time_range=TODAY), module_key="", name=None)
+    assert out["sources"][0]["latest_complete_bucket"] == "2026-10-23 10:00"
+    page = {r["bucket"]: r for r in get_page(store.get(out["handle"], brand_key=None, module_key=""), columns=None, offset=0,
+                                             limit=None)["rows"]}
+    assert page["2026-10-23 10:00"]["payment_orders"] == 0 and page["2026-10-23 11:00"]["payment_orders"] is None
+
+
+async def test_a_past_range_is_complete_to_its_end_when_the_source_reaches_past_it(v3, cube, result_store, store, monkeypatch):
+    b = _coverage_builder(v3, cube, result_store, store, monkeypatch, {"commerce": "2026-10-23T11:37:00"})
+    cube.by_prefix["commerce"] = [{"commerce.order_created_at.hour": "2026-10-22T09:00:00.000", "commerce.payment_orders": "1"}]
+    out = await b.build(spec(measures=["payment_orders"]), module_key="", name=None)
+    assert out["sources"][0]["latest_complete_bucket"] == "2026-10-22 23:00"
+
+
+async def test_unknown_coverage_keeps_the_last_observed_bucket(v3, cube, result_store, store, monkeypatch):
+    b = _coverage_builder(v3, cube, result_store, store, monkeypatch, {})
+    _today_rows(cube, ["09", "11"], [])
+    out = await b.build(spec(measures=["payment_orders"], time_range=TODAY), module_key="", name=None)
+    assert out["sources"][0]["latest_complete_bucket"] == "2026-10-23 11:00" and out["sources"][0]["coverage"] is None
