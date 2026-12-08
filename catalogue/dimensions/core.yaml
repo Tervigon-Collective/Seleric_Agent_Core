@@ -309,6 +309,7 @@ dimensions:
 - id: basket_product_title
   display_name: Basket Product Title
   description: Product title.
+  coverage_note: An order with several products is a row under each of them, so order totals (sales, orders, spend shares) do not add up across this dimension's rows; query without it for a total (2026-12-07 brief summed ₹67,796 for ₹44,036).
   is_time: false
   views:
     commerce: commerce.basket_product_title
@@ -322,6 +323,7 @@ dimensions:
 - id: basket_product_type
   display_name: Basket Product Type
   description: Shopify product type ('(none)' when unset).
+  coverage_note: An order with several products is a row under each of them, so order totals (sales, orders, spend shares) do not add up across this dimension's rows; query without it for a total (2026-12-07 brief summed ₹67,796 for ₹44,036).
   is_time: false
   views:
     commerce: commerce.basket_product_type
@@ -335,6 +337,7 @@ dimensions:
 - id: basket_sku
   display_name: Basket Sku
   description: SKU.
+  coverage_note: An order with several products is a row under each of them, so order totals (sales, orders, spend shares) do not add up across this dimension's rows; query without it for a total (2026-12-07 brief summed ₹67,796 for ₹44,036).
   is_time: false
   views:
     commerce: commerce.basket_sku
@@ -348,6 +351,7 @@ dimensions:
 - id: basket_variant_title
   display_name: Basket Variant Title
   description: Variant title.
+  coverage_note: An order with several products is a row under each of them, so order totals (sales, orders, spend shares) do not add up across this dimension's rows; query without it for a total (2026-12-07 brief summed ₹67,796 for ₹44,036).
   is_time: false
   views:
     commerce: commerce.basket_variant_title
