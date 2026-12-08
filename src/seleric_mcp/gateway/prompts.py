@@ -583,7 +583,8 @@ def _date_axis_guide(default_axis: str) -> str:
 
 def with_date_axis_guide(text: str, semantic_version: int, default_axis: str = "order_date") -> str:
     """The standing prompt plus the v3 date-axis rules (a v2 catalogue gets the prompt unchanged).
-    ``default_axis`` is the server's default (D-44): the rules name the axis the server applies when none is passed."""
+    ``default_axis`` is the server's default (D-282 order_date; D-44 event_date swap still supported):
+    the rules name the axis the server applies when none is passed."""
     return text + "\n\n" + _date_axis_guide(default_axis) if semantic_version >= 3 else text
 
 

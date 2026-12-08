@@ -726,3 +726,14 @@ async def test_google_cred_no_row_is_auth(monkeypatch):
     with pytest.raises(GoogleApiError) as ei:
         await store.resolve(customer_id="123")
     assert ei.value.error_code() == "AUTHENTICATION_FAILED"
+
+
+async def test_ads_and_adsets_lists_filter_on_effective_status(db):
+    ctx, tool = _tools(db)
+    await tool("meta_ads_list")(account_id="act_1", status=["ACTIVE"])
+    await tool("meta_adsets_list")(campaign_id="1234567", brand_id="20", status=["ACTIVE"])
+    await tool("meta_ads_list")(campaign_id="1234567", brand_id="20")
+    (ads_path, ads), (sets_path, sets), (_, plain) = ctx.meta_ads.gets[-3:]
+    assert ads_path == "act_1/ads" and json.loads(ads["effective_status"]) == ["ACTIVE"]
+    assert sets_path == "1234567/adsets" and json.loads(sets["effective_status"]) == ["ACTIVE"]
+    assert "effective_status" not in plain

@@ -174,7 +174,7 @@ class QueryPlanner:
         # this brand on views that expose a brand_id dimension (single-tenant
         # deployments must not silently aggregate other/test brands).
         self.default_brand_id = default_brand_id
-        # Axis used when the request names none (D-44). Cohort-only metrics always fall back to order_date.
+        # Axis used when the request names none (D-282 order_date default; D-44 event_date still supported). Cohort-only metrics always fall back to order_date.
         self.default_date_axis = default_date_axis if default_date_axis in ("order_date", "event_date") else "order_date"
         # Dataset contracts for grain/policy enforcement (SEM-16)
         self.dataset_contracts = load_dataset_contracts()

@@ -66,6 +66,11 @@ _LIVE_FIELDS = "id,name,status,daily_budget,lifetime_budget"
 _AD_LIVE_FIELDS = "id,name,status"
 
 
+def _status_params(fields: str, status: list[str] | None) -> dict:
+    """List params; `status` becomes Meta's effective_status filter (applies to campaigns, ad sets and ads alike)."""
+    return {"fields": fields, **({"effective_status": json.dumps(status)} if status else {})}
+
+
 def _validation_error(operation: str, exc: pydantic.ValidationError) -> dict:
     return env.error(
         operation,
@@ -185,9 +190,7 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
 
         async def action() -> dict:
             cred = await _cred(account_id=account_id, brand_id=brand_id)
-            params: dict = {"fields": _CAMPAIGN_FIELDS}
-            if status:
-                params["effective_status"] = json.dumps(status)
+            params = _status_params(_CAMPAIGN_FIELDS, status)
             page = await ctx.meta_ads.paginate(
                 f"{account_id}/campaigns", params,
                 access_token=cred.access_token, api_version=cred.api_version,
@@ -396,12 +399,14 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         account_id: str | None = None,
         campaign_id: str | None = None,
         brand_id: str | None = None,
+        status: list[str] | None = None,
         limit: int = 100,
         after: str | None = None,
     ) -> dict:
         """meta.adsets.list — ad sets by account or campaign (GET
         /{account_id}/adsets or /{campaign_id}/adsets). Provide account_id, or
-        campaign_id + brand_id for the tenant credential."""
+        campaign_id + brand_id for the tenant credential. Optional `status`
+        filters on effective status (ACTIVE/PAUSED/CAMPAIGN_PAUSED/...)."""
         log_call("meta_adsets_list", account_id=account_id, campaign_id=campaign_id)
         if not (account_id or campaign_id):
             return env.error("adsets.list", code="INVALID_ARGUMENT",
@@ -411,7 +416,7 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         async def action() -> dict:
             cred = await _cred(account_id=account_id, brand_id=brand_id)
             page = await ctx.meta_ads.paginate(
-                parent, {"fields": _ADSET_FIELDS},
+                parent, _status_params(_ADSET_FIELDS, status),
                 access_token=cred.access_token, api_version=cred.api_version,
                 limit=limit, after=after,
             )
@@ -651,12 +656,15 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         campaign_id: str | None = None,
         adset_id: str | None = None,
         brand_id: str | None = None,
+        status: list[str] | None = None,
         limit: int = 100,
         after: str | None = None,
     ) -> dict:
         """meta.ads.list — ads by account, campaign or ad set. Provide exactly
         one parent id; add brand_id when the parent is not an account_id.
-        Read-only; returns {data, paging.after}."""
+        Optional `status` filters on effective status (ACTIVE/PAUSED/
+        ADSET_PAUSED/CAMPAIGN_PAUSED/WITH_ISSUES/...): ['ACTIVE'] lists only
+        the ads that can deliver. Read-only; returns {data, paging.after}."""
         log_call("meta_ads_list", account_id=account_id, campaign_id=campaign_id, adset_id=adset_id)
         parent = None
         if adset_id:
@@ -672,7 +680,7 @@ def register_meta_ads_tools(mcp: "FastMCP", ctx: "AppContext") -> None:
         async def action() -> dict:
             cred = await _cred(account_id=account_id, brand_id=brand_id)
             page = await ctx.meta_ads.paginate(
-                parent, {"fields": _AD_FIELDS},
+                parent, _status_params(_AD_FIELDS, status),
                 access_token=cred.access_token, api_version=cred.api_version,
                 limit=limit, after=after,
             )
