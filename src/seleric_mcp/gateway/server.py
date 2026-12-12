@@ -1373,6 +1373,11 @@ def build_server(settings: Settings) -> FastMCP:
         register_meta_ads_tools(mcp, ctx)
         register_google_ads_tools(mcp, ctx)
 
+    # Live Tier A attribution over serve.live_orders (Agent hot path refresher).
+    from ..live.attribution import register_live_attribution_tools
+
+    register_live_attribution_tools(mcp, ctx)
+
     # ---------------- resources ----------------
 
     @mcp.resource("catalogue://glossary")
