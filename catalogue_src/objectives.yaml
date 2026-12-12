@@ -2,7 +2,7 @@
 # catalogue_get_objectives. Seleric_Agent reads it and keeps no copy of these numbers in its own config.
 # Sources: Seleric_Agent/plans/ontology/01-03 and Seleric_Threshold_Workbook.xlsx (Goals).
 # `approval` values are null until the owner approves them: no goal can be certified as met before that.
-version: 2026-12-03.1
+version: 2026-12-03.2
 
 goals:
   G1:
@@ -15,7 +15,9 @@ goals:
     min_cash: 500000             # on every date checked
     final_window_days: 7         # proposed reading of "reach the run rate by day 30"
     marketplace_channels: [amazon]
-    approval: {start: null, deadline: null, measurement_window: null, channel_scope: null, accounting_basis: null}
+    # Default approval 2026-12-03 (owner: "take a respectable number for all"); replace with the owner's own when set.
+    approval: {start: 2026-12-04, deadline: 2027-01-02, measurement_window: "average of the final 7 days (to 2027-01-02)",
+               channel_scope: "website and Amazon", accounting_basis: "SSOT net sales and net profit; returns on the day booked; overhead entered by Finance"}
     levers:                      # website equation: net sales = sessions x conversion x order value x realisation
       conversion: {goal: 0.025, owner: Website}
       order_value: {goal: 2000, owner: Merchandising}
@@ -86,7 +88,7 @@ agents:
     decision_space: [budget change within provider limits, pause or activate, shift budget, request a creative refresh]
     authority: propose-only
     escalation: [Profit critical against goal for 3 complete days, spend on out-of-stock products, stale meter data, a hard constraint about to break]
-    reviewer: null               # owner sign-off outstanding
+    reviewer: "Owner, default sign-off 2026-12-03 (to confirm)"
     reviewed_at: null
     version: 1
     history_days: 56
